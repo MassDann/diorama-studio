@@ -118,6 +118,25 @@ ARCHETYPES = {
         {"shape": "cylinder", "pos": [-0.86, 0.1, 0.45], "rot": [90, 0, 0], "scale": [0.18, 0.18, 4.1], "token": "water_blue"},
         {"shape": "cube", "pos": [0, -0.55, 0.80], "scale": [0.46, 0.72, 0.34], "token": "livery_red", "anim": "bob", "bevel": 0.02},
     ],
+    "ICE_CRYSTAL": [
+        # Hexagonal ice crystal lattice + icy core + floating water/frost facets on clean slate base
+        {"shape": "cylinder", "pos": [0, 0, 0.14], "scale": [2.2, 2.2, 0.24], "token": "iss_floor_slate"},
+        {"shape": "cone", "pos": [0, 0, 1.35], "scale": [0.95, 0.95, 1.85], "token": "emissive_cyan", "anim": "pulse"},
+        {"shape": "cone", "pos": [0, 0, 0.75], "rot": [180, 0, 0], "scale": [0.75, 0.75, 0.85], "token": "water_blue"},
+        {"shape": "cube", "pos": [-0.72, -0.25, 1.05], "rot": [22, 35, 18], "scale": [0.48, 0.48, 1.15], "token": "water_blue", "bevel": 0.03},
+        {"shape": "cube", "pos": [0.72, -0.25, 1.05], "rot": [-22, -35, -18], "scale": [0.48, 0.48, 1.15], "token": "water_blue", "bevel": 0.03},
+        {"shape": "cube", "pos": [0, 0.72, 1.12], "rot": [28, 0, 45], "scale": [0.46, 0.46, 1.05], "token": "emissive_cyan", "bevel": 0.03},
+        {"shape": "sphere", "pos": [-1.15, 0.25, 1.75], "scale": [0.22, 0.22, 0.22], "token": "soap_foam", "anim": "bob"},
+        {"shape": "sphere", "pos": [1.15, -0.15, 1.85], "scale": [0.20, 0.20, 0.20], "token": "soap_foam", "anim": "bob"},
+    ],
+    "SCIENCE_PRISM": [
+        # Neutral scientific showcase pedestal + crystal/atom core (never a jet engine!)
+        {"shape": "cylinder", "pos": [0, 0, 0.15], "scale": [1.85, 1.85, 0.28], "token": "iss_floor_slate"},
+        {"shape": "cylinder", "pos": [0, 0, 0.42], "scale": [1.15, 1.15, 0.26], "token": "metal_hull"},
+        {"shape": "sphere", "pos": [0, 0, 1.35], "scale": [0.68, 0.68, 0.68], "token": "emissive_cyan", "anim": "pulse"},
+        {"shape": "torus", "pos": [0, 0, 1.35], "rot": [65, 20, 0], "scale": [1.25, 1.25, 0.45], "token": "livery_gold", "anim": "spin"},
+        {"shape": "torus", "pos": [0, 0, 1.35], "rot": [-65, -20, 45], "scale": [1.25, 1.25, 0.45], "token": "water_blue"},
+    ],
 }
 
 
@@ -130,13 +149,14 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
     root.scale = (scale, scale, scale)
 
     pal = get_style_bible()["palette"]
-    arch = str(kwargs.get("archetype", "TURBINE_ENGINE")).upper()
-    # Prefer rich curated archetypes; allow custom parts only if >= 4 well-formed parts
+    arch = str(kwargs.get("archetype", "")).upper()
     raw_parts = kwargs.get("parts")
-    if arch in ARCHETYPES or not isinstance(raw_parts, list) or len(raw_parts) < 4:
-        parts = ARCHETYPES.get(arch, ARCHETYPES["TURBINE_ENGINE"])
-    else:
+    if isinstance(raw_parts, list) and len(raw_parts) >= 2:
         parts = raw_parts
+    elif arch in ARCHETYPES:
+        parts = ARCHETYPES[arch]
+    else:
+        parts = ARCHETYPES["SCIENCE_PRISM"]
 
     anim_parts = {}
     for idx, p in enumerate(parts[:24]):

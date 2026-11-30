@@ -608,8 +608,11 @@ Kembalikan JSON object valid dengan struktur:
             is_moon = any(k in tl for k in ("bulan", "moon", "librasi", "libration", "pasang surut", "tidal locking", "sisi jauh")) and not is_naval
             is_av = any(k in tl for k in ("pesawat", "roda", "ban", "pendarat", "landing", "sayap", "kokpit", "jet", "aviasi", "avtur", "udara")) and not is_naval
             is_sp = any(k in tl for k in ("astronot", "space", "roket", "orbit", "bulan", "iss", "apollo", "voyager", "kapsul", "antariksa", "stasiun"))
-            topic_arch = "EMALS_TRACK" if is_naval else "TURBINE_ENGINE"
-            if any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
+            is_engine = any(k in tl for k in ("turbin", "turbine", "turbofan", "mesin pesawat", "mesin jet"))
+            topic_arch = "EMALS_TRACK" if is_naval else ("TURBINE_ENGINE" if is_engine else "SCIENCE_PRISM")
+            if re.search(r"\b(es|kristal|salju|beku|crystal|ice)\b", tl) and not is_av and not is_naval:
+                topic_arch = "ICE_CRYSTAL"
+            elif any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
                 topic_arch = "SUBMARINE"
             elif any(k in tl for k in ("gunung", "berapi", "lava", "vulkan", "meletus")):
                 topic_arch = "VOLCANO"
@@ -643,7 +646,7 @@ Kembalikan JSON object valid dengan struktur:
                     kw_a = dict(a.get("kwargs") or {})
                     has_parts = isinstance(kw_a.get("parts"), list) and len(kw_a["parts"]) > 0
                     if not has_parts and (not kw_a.get("archetype") or (not is_av and not is_sp)):
-                        kw_a["archetype"] = kw_a.get("archetype") if kw_a.get("archetype") in ("SUBMARINE", "VOLCANO", "BATTERY_CELL", "REACTOR_CORE", "ROCKET_BOOSTER", "TURBINE_ENGINE", "EMALS_TRACK") else topic_arch
+                        kw_a["archetype"] = kw_a.get("archetype") if kw_a.get("archetype") in ("SUBMARINE", "VOLCANO", "BATTERY_CELL", "REACTOR_CORE", "ROCKET_BOOSTER", "TURBINE_ENGINE", "EMALS_TRACK", "ICE_CRYSTAL", "SCIENCE_PRISM") else topic_arch
                     a["kwargs"] = kw_a
                     a["pos"] = [0, 0, 0]
 
@@ -992,9 +995,12 @@ Kembalikan JSON object valid dengan struktur:
         is_iss = any(k in title.lower() for k in ("iss", "stasiun luar angkasa", "higiene", "mandi", "kapsul", "spacewalk")) and not is_moon
         is_space = any(k in title.lower() for k in ("space", "astronot", "bulan", "roket", "apollo", "iss", "orbit", "planet", "antariksa"))
         is_av = any(k in title.lower() for k in ("pesawat", "roda", "ban", "pendarat", "landing", "sayap", "kokpit", "jet", "aviasi")) and not is_naval
-        arch = "EMALS_TRACK" if is_naval else "TURBINE_ENGINE"
         tl = title.lower()
-        if any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
+        is_engine = any(k in tl for k in ("turbin", "turbine", "turbofan", "mesin pesawat", "mesin jet"))
+        arch = "EMALS_TRACK" if is_naval else ("TURBINE_ENGINE" if is_engine else "SCIENCE_PRISM")
+        if re.search(r"\b(es|kristal|salju|beku|crystal|ice)\b", tl) and not is_av and not is_naval:
+            arch = "ICE_CRYSTAL"
+        elif any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
             arch = "SUBMARINE"
         elif any(k in tl for k in ("gunung", "berapi", "lava", "vulkan")):
             arch = "VOLCANO"
