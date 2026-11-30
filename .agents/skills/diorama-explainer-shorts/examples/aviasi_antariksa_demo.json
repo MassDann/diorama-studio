@@ -1,0 +1,178 @@
+{
+  "title": "Aviasi dan Antariksa Demo",
+  "size": "540x960",
+  "fps": 30,
+  "seed": 42,
+  "captions": true,
+  "scenes": [
+    {
+      "set": "launchpad",
+      "palette": "launch_sunrise",
+      "label": "KENNEDY SPACE CENTER",
+      "clock": ["T-00:10", "T+00:00"],
+      "narration": "Hitungan mundur *peluncuran roket* raksasa Saturn V dimulai.",
+      "duration": 4.0,
+      "camera": "push_in",
+      "props": [
+        {
+          "type": "rocket",
+          "x": 0.50,
+          "y": 0.48,
+          "w": 0.16,
+          "anim": {
+            "move": [[0.50, 0.48], [0.50, 0.20]],
+            "ease": "inout"
+          }
+        },
+        {"type": "radar_dish", "x": 0.82, "y": 0.78, "w": 0.22}
+      ],
+      "cast": [
+        {"role": "engineer", "x": 0.20, "y": 0.82, "mood": "smile", "arms": "cross"}
+      ]
+    },
+    {
+      "set": "mission_control",
+      "palette": "cool",
+      "label": "HOUSTON MISSION CONTROL",
+      "clock": "00:02",
+      "narration": "Pusat kendali memantau seluruh *telemetri penerbangan* secara akurat.",
+      "duration": 4.0,
+      "camera": "pan_right",
+      "props": [
+        {"type": "console", "x": 0.30, "y": 0.80, "w": 0.28},
+        {"type": "console", "x": 0.70, "y": 0.80, "w": 0.28}
+      ],
+      "cast": [
+        {"role": "controller", "x": 0.30, "y": 0.82, "row": 1, "mood": "neutral", "arms": "point"},
+        {"role": "controller", "x": 0.70, "y": 0.82, "row": 1, "mood": "smile", "arms": "down"}
+      ]
+    },
+    {
+      "set": "sky",
+      "palette": "day",
+      "label": "ATMOSFER BUMI",
+      "narration": "*Pesawat jet* melesat membelah awan di ketinggian jelajah.",
+      "duration": 4.0,
+      "camera": "pan_left",
+      "props": [
+        {
+          "type": "airplane",
+          "x": 0.20,
+          "y": 0.42,
+          "w": 0.32,
+          "jet": true,
+          "anim": {
+            "move": [[0.15, 0.50], [0.85, 0.30]],
+            "rotate": [-4, -8],
+            "ease": "inout"
+          }
+        }
+      ]
+    },
+    {
+      "set": "airfield",
+      "palette": "dawn",
+      "label": "PANGKALAN UDARA",
+      "narration": "*Pilot pesawat* baling-baling bersiap di landasan pacu utama.",
+      "duration": 4.0,
+      "camera": "push_in",
+      "props": [
+        {"type": "airplane", "x": 0.42, "y": 0.72, "w": 0.34, "jet": false},
+        {"type": "windsock", "x": 0.85, "y": 0.82, "w": 0.18},
+        {"type": "flag", "x": 0.15, "y": 0.85, "w": 0.22, "colors": [[20, 50, 160], [220, 40, 40]]}
+      ],
+      "cast": [
+        {"role": "pilot", "x": 0.65, "y": 0.84, "mood": "smile", "arms": "point"}
+      ]
+    },
+    {
+      "set": "cockpit",
+      "palette": "day",
+      "label": "KOKPIT PESAWAT",
+      "narration": "Instrumen navigasi menunjukkan arah menuju *titik koordinat* tujuan.",
+      "duration": 4.0,
+      "camera": "push_in",
+      "cast": [
+        {"role": "pilot", "x": 0.25, "y": 0.86, "seated": true, "mood": "neutral"},
+        {"role": "pilot", "x": 0.75, "y": 0.86, "seated": true, "mood": "neutral", "flip": true}
+      ]
+    },
+    {
+      "set": "space",
+      "palette": "space",
+      "label": "ORBIT BUMI",
+      "narration": "*Stasiun luar angkasa* dan satelit mengorbit Bumi dengan mulus.",
+      "duration": 4.0,
+      "camera": "pull_out",
+      "props": [
+        {"type": "space_station", "x": 0.32, "y": 0.40, "w": 0.36},
+        {
+          "type": "satellite",
+          "x": 0.75,
+          "y": 0.32,
+          "w": 0.26,
+          "anim": {
+            "move": [[0.70, 0.30], [0.80, 0.35]],
+            "rotate": [0, 15]
+          }
+        },
+        {"type": "planet", "x": 0.70, "y": 0.75, "w": 0.45, "kind": "earth"}
+      ]
+    },
+    {
+      "set": "cabin",
+      "palette": "cabin_dim",
+      "label": "KAPSUL APOLLO",
+      "narration": "Dari jendela kabin sempit, *astronot* menyaksikan keindahan Bumi.",
+      "duration": 4.0,
+      "camera": "push_in",
+      "cast": [
+        {"role": "astronaut", "x": 0.24, "y": 0.84, "mood": "smile", "arms": "point"}
+      ]
+    },
+    {
+      "set": "space",
+      "palette": "space",
+      "label": "MENUJU BULAN",
+      "narration": "*Kapsul antariksa* melaju kencang melintasi kehampaan kosmis.",
+      "duration": 4.0,
+      "camera": "pan_right",
+      "props": [
+        {
+          "type": "capsule",
+          "x": 0.45,
+          "y": 0.50,
+          "w": 0.30,
+          "anim": {
+            "move": [[0.20, 0.55], [0.80, 0.42]],
+            "rotate": [-5, -12]
+          }
+        },
+        {"type": "moon", "x": 0.82, "y": 0.30, "w": 0.30}
+      ]
+    },
+    {
+      "set": "space",
+      "palette": "space",
+      "label": "PENDARATAN BULAN",
+      "narration": "*Wahana pendarat* Eagle turun perlahan menuju permukaan Bulan.",
+      "duration": 4.0,
+      "camera": "push_in",
+      "props": [
+        {
+          "type": "lunar_module",
+          "x": 0.50,
+          "y": 0.55,
+          "w": 0.36,
+          "anim": {
+            "move": [[0.50, 0.35], [0.50, 0.65]],
+            "scale": [0.8, 1.05]
+          }
+        }
+      ],
+      "cast": [
+        {"role": "astronaut", "x": 0.22, "y": 0.86, "mood": "smile", "arms": "up"}
+      ]
+    }
+  ]
+}

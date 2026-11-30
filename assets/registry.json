@@ -1,0 +1,438 @@
+{
+  "version": "1.0.0",
+  "assets": {
+    "SPACE_STATION": {
+      "id": "SPACE_STATION",
+      "version": "1.0.0",
+      "category": "hero",
+      "tags": [
+        "iss",
+        "spacecraft",
+        "orbit"
+      ],
+      "source_type": "cc0_hybrid",
+      "license": "NASA Public Domain",
+      "tris": 6642,
+      "poly_budget": 8000,
+      "bbox_m": [
+        109.0,
+        65.421,
+        67.93
+      ],
+      "hash": "63d475a47b5f8d37",
+      "golden_sheet": "assets/golden/SPACE_STATION_sheet.png",
+      "golden_hero": "assets/golden/SPACE_STATION_golden.png"
+    },
+    "MISSION_CONTROL": {
+      "id": "MISSION_CONTROL",
+      "version": "1.0.0",
+      "category": "hero",
+      "tags": [
+        "mission_control",
+        "iss",
+        "aviation",
+        "spacecraft"
+      ],
+      "source_type": "cc0_hybrid",
+      "license": "NASA Public Domain",
+      "tris": 5908,
+      "poly_budget": 8000,
+      "bbox_m": [
+        14.0,
+        20.02,
+        4.05
+      ],
+      "hash": "b96a7d30ec2207f1",
+      "golden_sheet": "assets/golden/MISSION_CONTROL_sheet.png",
+      "golden_hero": "assets/golden/MISSION_CONTROL_golden.png"
+    },
+    "EARTH": {
+      "id": "EARTH",
+      "version": "1.0.0",
+      "category": "background",
+      "tags": [
+        "earth",
+        "moon",
+        "orbit",
+        "space",
+        "iss"
+      ],
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 456,
+      "poly_budget": 500,
+      "bbox_m": [
+        20.7,
+        20.7,
+        20.7
+      ],
+      "hash": "3368cf3080c92290",
+      "golden_sheet": "assets/golden/EARTH_sheet.png",
+      "golden_hero": "assets/golden/EARTH_golden.png"
+    },
+    "MOON": {
+      "id": "MOON",
+      "version": "1.0.0",
+      "category": "hero",
+      "tags": [
+        "moon",
+        "orbit",
+        "space"
+      ],
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 1600,
+      "poly_budget": 8000,
+      "bbox_m": [
+        2.2,
+        2.2,
+        2.2
+      ],
+      "hash": "2dd26bb0f908771e"
+    },
+    "EARTH_MOON_SYSTEM": {
+      "id": "EARTH_MOON_SYSTEM",
+      "version": "1.0.0",
+      "category": "hero",
+      "tags": [
+        "moon",
+        "orbit",
+        "space"
+      ],
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 2800,
+      "poly_budget": 8000,
+      "bbox_m": [
+        4.8,
+        4.8,
+        3.2
+      ],
+      "hash": "a6c8a043262e160f"
+    },
+    "STARFIELD": {
+      "id": "STARFIELD",
+      "version": "1.0.0",
+      "category": "background",
+      "tags": [
+        "netral",
+        "space",
+        "moon",
+        "earth",
+        "orbit",
+        "iss"
+      ],
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 480,
+      "poly_budget": 500,
+      "bbox_m": [
+        45.194,
+        15.838,
+        34.68
+      ],
+      "hash": "661652424bc4de28",
+      "golden_sheet": "assets/golden/STARFIELD_sheet.png",
+      "golden_hero": "assets/golden/STARFIELD_golden.png"
+    },
+    "CAPSULE": {
+      "id": "CAPSULE",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 1704,
+      "poly_budget": 8000,
+      "bbox_m": [
+        4.0,
+        8.108,
+        4.0
+      ],
+      "hash": "4ac949923bc77713",
+      "golden_sheet": "assets/golden/CAPSULE_sheet.png",
+      "golden_hero": "assets/golden/CAPSULE_golden.png",
+      "tags": [
+        "spacecraft",
+        "reentry"
+      ]
+    },
+    "ISS_HYGIENE_BAY": {
+      "id": "ISS_HYGIENE_BAY",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 5040,
+      "poly_budget": 8000,
+      "bbox_m": [
+        4.14,
+        6.7,
+        4.3
+      ],
+      "hash": "c111ff03dd1e7018",
+      "golden_sheet": "assets/golden/ISS_HYGIENE_BAY_sheet.png",
+      "golden_hero": "assets/golden/ISS_HYGIENE_BAY_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "EARTH_SHOWER": {
+      "id": "EARTH_SHOWER",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 2242,
+      "poly_budget": 8000,
+      "bbox_m": [
+        1.4,
+        1.4,
+        2.3
+      ],
+      "hash": "7a75da345a412aff",
+      "golden_sheet": "assets/golden/EARTH_SHOWER_sheet.png",
+      "golden_hero": "assets/golden/EARTH_SHOWER_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "WATER_POUCH": {
+      "id": "WATER_POUCH",
+      "version": "1.0.0",
+      "category": "support",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 888,
+      "poly_budget": 2000,
+      "bbox_m": [
+        0.18,
+        0.078,
+        0.292
+      ],
+      "hash": "697fcbe42774c935",
+      "golden_sheet": "assets/golden/WATER_POUCH_sheet.png",
+      "golden_hero": "assets/golden/WATER_POUCH_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "HYGIENE_KIT": {
+      "id": "HYGIENE_KIT",
+      "version": "1.0.0",
+      "category": "support",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 904,
+      "poly_budget": 2000,
+      "bbox_m": [
+        0.65,
+        0.175,
+        0.45
+      ],
+      "hash": "6626502e8cc46ba1",
+      "golden_sheet": "assets/golden/HYGIENE_KIT_sheet.png",
+      "golden_hero": "assets/golden/HYGIENE_KIT_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "WATER_BLOB": {
+      "id": "WATER_BLOB",
+      "version": "1.0.0",
+      "category": "support",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 912,
+      "poly_budget": 2000,
+      "bbox_m": [
+        0.272,
+        0.251,
+        0.242
+      ],
+      "hash": "af5c38948052ac7c",
+      "golden_sheet": "assets/golden/WATER_BLOB_sheet.png",
+      "golden_hero": "assets/golden/WATER_BLOB_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "ECLSS_WATER_RECYCLER": {
+      "id": "ECLSS_WATER_RECYCLER",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 2460,
+      "poly_budget": 8000,
+      "bbox_m": [
+        1.05,
+        0.955,
+        2.0
+      ],
+      "hash": "20f45c37c9f102c8",
+      "golden_sheet": "assets/golden/ECLSS_WATER_RECYCLER_sheet.png",
+      "golden_hero": "assets/golden/ECLSS_WATER_RECYCLER_golden.png",
+      "tags": [
+        "iss",
+        "hygiene"
+      ]
+    },
+    "AIRCRAFT_TIRE": {
+      "id": "AIRCRAFT_TIRE",
+      "version": "1.0.0",
+      "category": "support",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 1150,
+      "poly_budget": 2000,
+      "bbox_m": [
+        0.42,
+        1.05,
+        1.05
+      ],
+      "tags": [
+        "aviation",
+        "tire"
+      ],
+      "hash": "135504fe25df28b2"
+    },
+    "LANDING_GEAR": {
+      "id": "LANDING_GEAR",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 2800,
+      "poly_budget": 8000,
+      "bbox_m": [
+        1.1,
+        1.2,
+        2.4
+      ],
+      "tags": [
+        "aviation",
+        "tire"
+      ],
+      "hash": "8c3bededda143ad9"
+    },
+    "NITROGEN_CART": {
+      "id": "NITROGEN_CART",
+      "version": "1.0.0",
+      "category": "support",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 950,
+      "poly_budget": 2000,
+      "bbox_m": [
+        0.95,
+        0.7,
+        1.65
+      ],
+      "tags": [
+        "aviation",
+        "tire"
+      ],
+      "hash": "b148ad392c711e28"
+    },
+    "AIRLINER": {
+      "id": "AIRLINER",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 2400,
+      "poly_budget": 8000,
+      "bbox_m": [
+        8.2,
+        7.6,
+        3.6
+      ],
+      "tags": [
+        "aviation"
+      ],
+      "hash": "8f9afc26cd29c9f4"
+    },
+    "RUNWAY": {
+      "id": "RUNWAY",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 900,
+      "poly_budget": 8000,
+      "bbox_m": [
+        48.0,
+        56.0,
+        10.5
+      ],
+      "tags": [
+        "aviation",
+        "tire"
+      ],
+      "hash": "4e92881fc5ac4756"
+    },
+    "HANGAR_BAY": {
+      "id": "HANGAR_BAY",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 800,
+      "poly_budget": 8000,
+      "bbox_m": [
+        14.0,
+        14.0,
+        6.0
+      ],
+      "tags": [
+        "aviation",
+        "tire"
+      ],
+      "hash": "5e32140eda3fb4f9"
+    },
+    "CARRIER_DECK": {
+      "id": "CARRIER_DECK",
+      "version": "1.0.0",
+      "category": "hero",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 3600,
+      "poly_budget": 8000,
+      "bbox_m": [
+        17.6,
+        52.0,
+        9.5
+      ],
+      "tags": [
+        "naval",
+        "aviation"
+      ],
+      "hash": "6b4e65267647a144"
+    },
+    "PROCEDURAL_PROP": {
+      "id": "PROCEDURAL_PROP",
+      "version": "1.0.0",
+      "category": "prop",
+      "source_type": "procedural",
+      "license": "Procedural Code",
+      "tris": 1200,
+      "poly_budget": 4000,
+      "bbox_m": [
+        3.6,
+        3.6,
+        3.0
+      ],
+      "tags": [
+        "netral",
+        "procedural",
+        "science"
+      ],
+      "hash": "177fa5f185d24c49"
+    }
+  }
+}

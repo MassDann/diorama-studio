@@ -1,61 +1,26 @@
 {
-  "name": "remo",
-  "version": "0.1.0",
+  "name": "diorama-explainer-studio",
+  "version": "2.0.0",
   "private": true,
-  "author": {
-    "name": "Mohit Yadav",
-    "email": "mohit@mohitya.dev",
-    "url": "https://mohitya.dev"
-  },
-  "dependencies": {
-    "@remotion/bundler": "4.0.539",
-    "@remotion/cli": "4.0.539",
-    "@remotion/google-fonts": "4.0.539",
-    "@remotion/lambda": "4.0.539",
-    "@remotion/paths": "4.0.539",
-    "@remotion/player": "4.0.539",
-    "@remotion/shapes": "4.0.539",
-    "@remotion/tailwind-v4": "4.0.539",
-    "clsx": "2.1.1",
-    "next": "16.4.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "remotion": "4.0.539",
-    "tailwind-merge": "3.0.1",
-    "zod": "4.5.4"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "4.2.0",
-    "@remotion/eslint-plugin": "4.0.539",
-    "@eslint/eslintrc": "3.1.0",
-    "@eslint/js": "9.38.0",
-    "@types/node": "20.12.14",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@types/web": "0.0.166",
-    "autoprefixer": "10.4.20",
-    "dotenv": "17.3.1",
-    "eslint": "9.39.5",
-    "@next/eslint-plugin-next": "15.1.6",
-    "eslint-config-next": "15.1.6",
-    "@typescript-eslint/eslint-plugin": "8.71.2",
-    "@typescript-eslint/parser": "8.71.2",
-    "postcss": "8.5.23",
-    "prettier": "3.8.1",
-    "tailwindcss": "4.2.0",
-    "typescript": "5.9.3",
-    "typescript-eslint": "8.71.2"
-  },
+  "description": "Procedural 2.5D Diorama Explainer Shorts Engine for Aviation & Space (Python, Pillow, FFmpeg, Edge-TTS, Whisper)",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint .",
-    "remotion": "remotion studio",
-    "render": "remotion render",
-    "deploy": "node deploy.mjs"
+    "studio": ".\\.venv\\Scripts\\python.exe server.py",
+    "preview": ".\\.venv\\Scripts\\python.exe make_video.py out/storyboard.json --preview out/preview.png --size 540x960 --ss 1",
+    "render:draft": ".\\.venv\\Scripts\\python.exe make_video.py out/storyboard.json -o out/draft.mp4 --size 540x960 --ss 1",
+    "render:final": ".\\.venv\\Scripts\\python.exe make_video.py out/storyboard.json -o out/final.mp4 --size 1080x1920 --ss 2",
+    "sfx": ".\\.venv\\Scripts\\python.exe .agents/skills/diorama-explainer-shorts/scripts/sfx_gen.py",
+    "smoke-test": ".\\.venv\\Scripts\\python.exe make_video.py .agents/skills/diorama-explainer-shorts/examples/aviasi_antariksa_demo.json --preview out/demo_preview.png --size 540x960 --ss 1"
   },
-  "allowScripts": {
-    "esbuild": false
-  }
+  "keywords": [
+    "diorama",
+    "video-generator",
+    "youtube-shorts",
+    "tiktok",
+    "reels",
+    "pillow",
+    "ffmpeg",
+    "whisper",
+    "edge-tts",
+    "procedural-animation"
+  ]
 }

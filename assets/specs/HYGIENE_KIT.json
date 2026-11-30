@@ -1,0 +1,23 @@
+{
+  "id": "HYGIENE_KIT",
+  "category": "support",
+  "source_type": "procedural",
+  "dimensions_m": {
+    "length_x": 0.65,
+    "width_y": 0.25,
+    "height_z": 0.45
+  },
+  "tolerance_pct": 5.0,
+  "poly_budget": 2000,
+  "required_features": [
+    "Velcro mounting wall strip & elastic retention bungees",
+    "No-rinse shampoo squeeze bottle with flip cap",
+    "No-rinse liquid soap dispenser bottle",
+    "Folded & tethered teal/terracotta washcloth towel with metal clip",
+    "Wide-tooth pocket comb"
+  ],
+  "sources": [
+    "https://www.nasa.gov/learning-resources/for-kids-and-students/how-do-astronauts-take-a-shower/",
+    "https://www.asc-csa.gc.ca/eng/astronauts/living-in-space/personal-hygiene-in-space.asp"
+  ]
+}

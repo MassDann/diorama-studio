@@ -1,0 +1,23 @@
+{
+  "id": "ECLSS_WATER_RECYCLER",
+  "category": "hero",
+  "source_type": "procedural",
+  "dimensions_m": {
+    "length_x": 1.05,
+    "width_y": 0.86,
+    "height_z": 2.00
+  },
+  "tolerance_pct": 5.0,
+  "poly_budget": 8000,
+  "required_features": [
+    "Standard ISPR rack chassis (1.05m W x 0.86m D x 2.00m H)",
+    "Urine Processor Assembly (UPA) cylindrical vacuum distillation drum",
+    "Water Processor Assembly (WPA) multi-stage filter & catalytic columns",
+    "Air dehumidifier intake vent grille with rotating fan blades",
+    "Glowing clear sight-glass water column & 98% recovery status panel"
+  ],
+  "sources": [
+    "https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station/",
+    "https://en.wikipedia.org/wiki/International_Standard_Payload_Rack"
+  ]
+}

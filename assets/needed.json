@@ -1,0 +1,74 @@
+{
+  "topic": "BAGAIMANA ASTRONOT MANDI",
+  "duration_target_sec": [90, 100],
+  "assets_needed": [
+    {
+      "id": "SPACE_STATION",
+      "category": "hero",
+      "source_type": "cc0_hybrid",
+      "cc0_file": "assets/cc0_raw/International Space Station (ISS) (A).glb",
+      "purpose": "Establishing orbital ISS silhouette (109m solar array span) & EVA context"
+    },
+    {
+      "id": "MISSION_CONTROL",
+      "category": "hero",
+      "source_type": "cc0_hybrid",
+      "cc0_file": "assets/cc0_raw/JSC Mission Control Room.glb",
+      "purpose": "Ground flight controllers monitoring ISS water recovery & cabin humidity"
+    },
+    {
+      "id": "EARTH",
+      "category": "background",
+      "source_type": "procedural",
+      "purpose": "Orbital Earth backdrop with continents, oceans, cloud band & atmosphere rim"
+    },
+    {
+      "id": "STARFIELD",
+      "category": "background",
+      "source_type": "procedural",
+      "purpose": "Deterministic twinkling starfield in space and cupola views"
+    },
+    {
+      "id": "CAPSULE",
+      "category": "hero",
+      "source_type": "procedural",
+      "purpose": "Crew/Cargo spacecraft (Crew Dragon class, 8.1m x 4.0m) bringing supplies"
+    },
+    {
+      "id": "ISS_HYGIENE_BAY",
+      "category": "hero",
+      "source_type": "procedural",
+      "purpose": "ISS cylindrical cabin interior with handrails, velcro walls, stowage & Earth porthole"
+    },
+    {
+      "id": "EARTH_SHOWER",
+      "category": "hero",
+      "source_type": "procedural",
+      "purpose": "Earth shower stall with chrome showerhead & gravity water stream for comparison"
+    },
+    {
+      "id": "WATER_POUCH",
+      "category": "support",
+      "source_type": "procedural",
+      "purpose": "Pressurized hygiene water squeeze pouch with dispenser tube & valve clamp"
+    },
+    {
+      "id": "HYGIENE_KIT",
+      "category": "support",
+      "source_type": "procedural",
+      "purpose": "No-rinse shampoo bottle, liquid soap, tethered washcloth towel, comb & velcro holder"
+    },
+    {
+      "id": "WATER_BLOB",
+      "category": "support",
+      "source_type": "procedural",
+      "purpose": "Zero-G cohesive water spheres clinging by surface tension & soap foam droplets"
+    },
+    {
+      "id": "ECLSS_WATER_RECYCLER",
+      "category": "hero",
+      "source_type": "procedural",
+      "purpose": "ISS Water Recovery System rack (UPA/WPA tanks, dehumidifier fan, 98% gauge)"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "EARTH_SHOWER",
+  "category": "hero",
+  "source_type": "procedural",
+  "dimensions_m": {
+    "length_x": 1.4,
+    "width_y": 1.4,
+    "height_z": 2.3
+  },
+  "tolerance_pct": 5.0,
+  "poly_budget": 8000,
+  "required_features": [
+    "Ceramic-tiled warm bathroom walls with grout lines",
+    "Drain tray base & glass/metal shower stall frame",
+    "Chrome riser pipe, mixing valve handle, and angled showerhead",
+    "Falling gravity water droplet streams"
+  ],
+  "sources": [
+    "https://www.nasa.gov/learning-resources/for-kids-and-students/how-do-astronauts-take-a-shower/",
+    "https://science.howstuffworks.com/bathroom-in-space.htm"
+  ]
+}

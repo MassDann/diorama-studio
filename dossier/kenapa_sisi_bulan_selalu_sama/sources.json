@@ -1,0 +1,216 @@
+{
+  "slug": "kenapa_sisi_bulan_selalu_sama",
+  "tanggal_verifikasi": "2026-11-29",
+  "opened_sources": [
+    {
+      "id": "S01",
+      "url": "https://science.nasa.gov/moon/tidal-locking/",
+      "penerbit": "NASA Science",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Tidal Locking - NASA Science",
+      "poin_utama": "Rotasi sinkron Bulan 1:1 akibat gaya pasang surut gravitasi Bumi, pelepasan energi panas, bulan-bulan besar terkunci, pembulatan penjauhan 4 cm/tahun."
+    },
+    {
+      "id": "S02",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+      "penerbit": "NASA NSSDCA (Goddard Space Flight Center)",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Moon Fact Sheet",
+      "poin_utama": "Parameter numerik resmi: periode revolusi sidereal 27,3217 hari, periode sinodik 29,53 hari, periode rotasi 655,720 jam, kemiringan 6,68 derajat, eksentrisitas 0,0549, laju menjauh 3,8 cm/tahun."
+    },
+    {
+      "id": "S03",
+      "url": "https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html",
+      "penerbit": "NASA GSFC Planetary Systems Laboratory",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Eclipses and the Moon's Orbit",
+      "poin_utama": "Bulan sidereal 27,32166 hari vs bulan sinodik 29,53059 hari (selisih ~2,21 hari karena Bumi ikut mengorbit Matahari), eksentrisitas rata-rata 0,0549."
+    },
+    {
+      "id": "S04",
+      "url": "https://svs.gsfc.nasa.gov/4709",
+      "penerbit": "NASA Scientific Visualization Studio",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "NASA SVS | The Moon's Rotation",
+      "poin_utama": "Membongkar mitos abadi bahwa Bulan tidak berputar; Bulan berputar pada porosnya menyamai laju orbitnya (rotasi sinkron)."
+    },
+    {
+      "id": "S05",
+      "url": "https://starchild.gsfc.nasa.gov/docs/StarChild/solar_system_level2/dark_side.html",
+      "penerbit": "NASA GSFC StarChild / HEASARC",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "StarChild: The Dark Side of the Moon",
+      "poin_utama": "Istilah lebih tepat adalah 'far side' (sisi jauh), menerima sinar Matahari sama banyaknya dengan sisi dekat."
+    },
+    {
+      "id": "S06",
+      "url": "https://www.jpl.nasa.gov/news/the-apollo-experiment-that-keeps-on-giving/",
+      "penerbit": "NASA Jet Propulsion Laboratory (JPL)",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "The Apollo Experiment That Keeps on Giving",
+      "poin_utama": "Eksperimen laser retroreflektor Apollo 11/14/15 mengukur Bulan menjauh 3,8 cm/tahun akibat gaya pasang surut laut yang menarik Bulan maju dan memperlambat rotasi Bumi."
+    },
+    {
+      "id": "S07",
+      "url": "https://science.nasa.gov/missions/hubble/hubble-finds-two-chaotically-tumbling-pluto-moons/",
+      "penerbit": "NASA Hubble Mission Team",
+      "domain": "nasa.gov",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Hubble Finds Two Chaotically Tumbling Pluto Moons",
+      "poin_utama": "Sumber red-team pengecualian: bulan kecil Pluto (Nix dan Hydra) berputar kacau tak terduga, sehingga hanya bulan-bulan besar yang terkunci sinkron."
+    },
+    {
+      "id": "S08",
+      "url": "https://www.esa.int/media/craters-on-the-edge",
+      "penerbit": "European Space Agency (ESA)",
+      "domain": "esa.int",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "ESA - Craters on the edge",
+      "poin_utama": "Akibat efek librasi (eksentrisitas orbit, orientasi, dan rotasi Bumi), kita dapat melihat sekitar 59% permukaan Bulan dari Bumi seiring waktu."
+    },
+    {
+      "id": "S09",
+      "url": "https://www.rmg.co.uk/stories/space-astronomy/astronomy/night-sky-highlights-july-2026",
+      "penerbit": "Royal Observatory Greenwich",
+      "domain": "rmg.co.uk",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Night Sky Highlights - Royal Museums Greenwich",
+      "poin_utama": "Mengonfirmasi hingga 59% permukaan Bulan teramati karena librasi, kemiringan sumbu sekitar 6,7 derajat, dan orbit elips."
+    },
+    {
+      "id": "S10",
+      "url": "https://manoa.hawaii.edu/exploringourfluidearth/physical/tides/tidal-movements/weird-science-tidal-locking-why-man-moon-can-always-see-you",
+      "penerbit": "University of Hawai'i at Manoa",
+      "domain": "hawaii.edu",
+      "tier": 1,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Weird Science: Tidal Locking",
+      "poin_utama": "Rotasi sinkron menjaga sisi dekat selalu menghadap Bumi; sisi jauh baru dipotret pertama kali oleh Luna 3 tahun 1959."
+    },
+    {
+      "id": "S11",
+      "url": "https://skyandtelescope.org/astronomy-resources/what-are-the-phases-of-the-moon/",
+      "penerbit": "Sky & Telescope",
+      "domain": "skyandtelescope.org",
+      "tier": 2,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "What are the Phases of the Moon?",
+      "poin_utama": "Membantah mitos 'sisi gelap permanen'; Matahari selalu menyinari separuh Bulan yang berbeda-beda selama siklus fase sekitar 29,5 hari."
+    },
+    {
+      "id": "S12",
+      "url": "https://skyandtelescope.org/astronomy-news/observing-news/full-moon-fringe-benefits/",
+      "penerbit": "Sky & Telescope",
+      "domain": "skyandtelescope.org",
+      "tier": 2,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Full Moon Fringe Benefits",
+      "poin_utama": "Librasi lintang dan bujur (dari sumbu miring dan laju orbit berubah) menampakkan fitur tepi seperti Mare Orientale."
+    },
+    {
+      "id": "S13",
+      "url": "https://www.planetary.org/space-images/twenty-full-moons",
+      "penerbit": "The Planetary Society",
+      "domain": "planetary.org",
+      "tier": 2,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Twenty full moons | The Planetary Society",
+      "poin_utama": "Mekanisme librasi bujur: laju orbit melambat saat jauh (apoapsis) dan cepat saat dekat (periapsis) sementara rotasi konstan."
+    },
+    {
+      "id": "S14",
+      "url": "https://www.skyatnightmagazine.com/space-science/tide-marks-moon-orbited-closer-earth",
+      "penerbit": "BBC Sky at Night Magazine",
+      "domain": "skyatnightmagazine.com",
+      "tier": 2,
+      "http_status": 200,
+      "tanggal_akses": "2026-11-29",
+      "judul": "Our Moon is drifting into space",
+      "poin_utama": "Konfirmasi independen laju penjauhan Bulan 3,8 cm/tahun dari laser Apollo serta bukti geologis Bumi berotasi makin lambat."
+    }
+  ],
+  "rejected_sources": [
+    {
+      "url": "https://www.britannica.com/science/libration",
+      "alasan": "HTTP 403 proteksi anti-bot (Just a moment...), isi halaman tidak dapat dibuka langsung."
+    },
+    {
+      "url": "https://www.britannica.com/science/synchronous-rotation",
+      "alasan": "HTTP 403 proteksi anti-bot (Just a moment...), isi halaman tidak dapat dibuka langsung."
+    },
+    {
+      "url": "https://oro.open.ac.uk/106486/1/ARL_post_submission_final.pdf",
+      "alasan": "HTTP 403 akses ditolak server."
+    },
+    {
+      "url": "https://www.rmg.co.uk/stories/topics/why-do-we-only-see-one-side-moon",
+      "alasan": "HTTP 404 halaman tidak ditemukan."
+    },
+    {
+      "url": "https://www.lpi.usra.edu/education/explore/marvelMoon/background/moon-facts/",
+      "alasan": "HTTP 404 halaman tidak ditemukan."
+    },
+    {
+      "url": "https://www.spacecentre.co.uk/news/space-now-blog/the-dark-side-of-the-moon/",
+      "alasan": "Dihindari sebagai verifikasi utama karena path '/blog/'; semua klaim sudah diverifikasi dari sumber non-blog Tier 1/2."
+    },
+    {
+      "url": "https://epod.usra.edu/blog/2014/05/libration-of-the-moon.html",
+      "alasan": "Dihindari sebagai verifikasi utama karena path '/blog/'."
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Tidal_locking",
+      "alasan": "Tier 3 (Wikipedia); hanya dipakai sebagai petunjuk arah pencarian, tidak dihitung dalam verifikasi."
+    },
+    {
+      "url": "https://www.reddit.com/... / https://www.quora.com/... / https://www.youtube.com/...",
+      "alasan": "Domain terlarang (forum/media sosial) sesuai Aturan 0.2."
+    }
+  ],
+  "red_team_searches": [
+    {
+      "query": "\"does the moon rotate\" misconception myth nasa.gov OR britannica.com OR esa.int",
+      "temuan": "NASA SVS #4709 dan NASA Science secara eksplisit menyebut anggapan bahwa Bulan tidak berotasi sebagai mitos abadi; faktanya Bulan berotasi sinkron 1:1."
+    },
+    {
+      "query": "\"far side of the Moon\" \"dark side\" misconception science.nasa.gov OR skyandtelescope.org",
+      "temuan": "NASA StarChild dan Sky & Telescope membantah istilah 'sisi gelap' permanen: sisi jauh mendapat cahaya Matahari sama rata dengan sisi dekat."
+    },
+    {
+      "query": "\"tidal locking\" Hyperion chaotic exception \"large moons\" OR Mercury \"3:2\" nasa.gov",
+      "temuan": "Bantahan penting terhadap over-klaim 'semua bulan terkunci': NASA Hubble membuktikan bulan kecil Pluto Nix dan Hydra berotasi kacau; hanya bulan-bulan besar yang terkunci sinkron."
+    },
+    {
+      "query": "\"59%\" OR \"59 percent\" libration Moon site:rmg.co.uk OR esa.int",
+      "temuan": "Mengoreksi angka naive '50% saja terlihat': ESA dan Royal Observatory Greenwich mengonfirmasi sekitar 59% permukaan terlihat dari Bumi seiring waktu berkat librasi."
+    }
+  ]
+}

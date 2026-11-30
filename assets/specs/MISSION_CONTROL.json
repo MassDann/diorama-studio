@@ -1,0 +1,23 @@
+{
+  "id": "MISSION_CONTROL",
+  "category": "hero",
+  "source_type": "cc0_hybrid",
+  "cc0_path": "assets/cc0_raw/JSC Mission Control Room.glb",
+  "dimensions_m": {
+    "length_x": 14.0,
+    "width_y": 14.0,
+    "height_z": 4.8
+  },
+  "tolerance_pct": 5.0,
+  "poly_budget": 8000,
+  "required_features": [
+    "Multi-tiered stepped flight controller floor",
+    "Rows of angled multi-monitor mission consoles with keyboard ledges",
+    "Large rear projection telemetry display wall (emissive orbital map)",
+    "ToonLit slate/cream architectural surfaces and emissive cyan/green monitors"
+  ],
+  "sources": [
+    "https://www.nasa.gov/johnson/mission-control-center/",
+    "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/JSC%20Mission%20Control%20Room"
+  ]
+}

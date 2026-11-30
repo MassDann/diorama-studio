@@ -1,0 +1,503 @@
+{
+  "slug": "kenapa_sisi_bulan_selalu_sama",
+  "tanggal_verifikasi": "2026-11-29",
+  "pertanyaan": "Kenapa dari Bumi kita selalu melihat wajah Bulan yang sama setiap malam?",
+  "jawaban_singkat": "Bulan tetap berputar pada porosnya, tetapi waktu satu putarannya tepat menyamai waktu satu putaran mengelilingi Bumi sekitar 27,3 hari akibat penguncian pasang surut oleh gravitasi Bumi.",
+  "anggapan_keliru": "Banyak orang mengira Bulan tidak berputar sama sekali karena wajahnya tampak diam, serta mengira sisi belakangnya selalu gelap gulita.",
+  "mekanisme": [
+    {
+      "langkah": 1,
+      "ringkas": "Saat muda, Bulan berputar lebih cepat, sementara gravitasi Bumi menarik dan meregangkannya menjadi tonjolan pasang surut.",
+      "klaim_ids": ["CL-01", "CL-02"]
+    },
+    {
+      "langkah": 2,
+      "ringkas": "Putaran Bulan menggeser tonjolan itu sedikit melenceng dari garis Bumi sehingga muncul gesekan internal yang melepas energi panas.",
+      "klaim_ids": ["CL-02"]
+    },
+    {
+      "langkah": 3,
+      "ringkas": "Akibat energi yang hilang itu, rotasi Bulan melambat hingga terkunci sinkron satu putaran setiap satu orbit sekitar 27,3 hari.",
+      "klaim_ids": ["CL-01", "CL-03", "CL-04"]
+    },
+    {
+      "langkah": 4,
+      "ringkas": "Gaya pasang surut laut Bumi saat ini juga terus menarik Bulan maju sehingga Bulan perlahan menjauh sekitar 3,8 hingga 4 sentimeter per tahun.",
+      "klaim_ids": ["CL-07"]
+    }
+  ],
+  "angka_kunci": [
+    {"id": "CL-03", "label": "Periode rotasi & orbit sejati Bulan (sidereal)", "nilai": "27,3 hari (655,7 jam)"},
+    {"id": "CL-04", "label": "Siklus fase Bulan purnama ke purnama (sinodik)", "nilai": "sekitar 29,5 hari"},
+    {"id": "CL-05", "label": "Total permukaan Bulan yang terlihat karena librasi", "nilai": "sekitar 59% (sisanya 41% tersembunyi)"},
+    {"id": "CL-06", "label": "Kemiringan sumbu rotasi & eksentrisitas orbit Bulan", "nilai": "sekitar 6,7 derajat & eksentrisitas 0,0549"},
+    {"id": "CL-07", "label": "Laju Bulan menjauh dari Bumi tiap tahun", "nilai": "sekitar 3,8 hingga 4 sentimeter per tahun"}
+  ],
+  "twist": "Meski wajahnya tampak terkunci, kita sebenarnya tidak hanya melihat 50% permukaan Bulan—goyangan semu bernama librasi menampakkan sekitar 59% permukaan seiring waktu, dan sisi jauhnya tetap disinari Matahari seperti sisi dekat.",
+  "angka_berbeda": [
+    {
+      "topik": "Periode Bulan: 27,3 hari vs 29,5 hari",
+      "nilai_sumber": "27,3217 hari (sidereal) vs 29,53059 hari (sinodik)",
+      "penyebab": "Perbedaan definisi acuan: putaran sejati terhadap bintang (sidereal) tepat 27,3 hari, sedangkan siklus fase (sinodik) butuh ~2,21 hari lebih lama karena Bumi ikut mengorbit Matahari.",
+      "saran_penulisan": "Sebut jelas 27,3 hari untuk satu putaran orbit dan rotasi, serta sekitar 29,5 hari untuk siklus fase."
+    },
+    {
+      "topik": "Laju Bulan menjauh: 3,8 cm/tahun vs 4 cm/tahun",
+      "nilai_sumber": "3,8 cm/tahun (NASA Fact Sheet & JPL) vs sekitar 4 cm/tahun (NASA Science Tidal Locking)",
+      "penyebab": "Pembulatan populer (1,5 inci ~ 3,81 cm dibulatkan menjadi ~4 cm).",
+      "saran_penulisan": "Tulis sebagai rentang 'sekitar 3,8 hingga 4 sentimeter per tahun'."
+    },
+    {
+      "topik": "Persentase permukaan terlihat: 50% vs sekitar 59%",
+      "nilai_sumber": "50% (separuh bola dalam satu momen) vs sekitar 59% (kumulatif seiring waktu)",
+      "penyebab": "Pengamatan sesaat vs akumulasi efek librasi (orbit lonjong, kemiringan sumbu ~6,7 derajat, rotasi Bumi).",
+      "saran_penulisan": "Jelaskan 50% terlihat sekaligus pada satu waktu, tetapi librasi membuka total sekitar 59% seiring waktu."
+    }
+  ],
+  "jangan_diklaim": [
+    "Jangan mengklaim Bulan tidak berputar pada porosnya (Bulan justru berputar tepat satu kali per orbit).",
+    "Jangan menyebut sisi jauh Bulan sebagai 'sisi gelap' yang tidak pernah kena sinar Matahari.",
+    "Jangan mengklaim manusia hanya pernah melihat 50% permukaan Bulan dari Bumi (kenyataannya sekitar 59% karena librasi).",
+    "Jangan menyamakan periode orbit sejati 27,3 hari dengan siklus fase 29,5 hari.",
+    "Jangan mengklaim seluruh bulan di tata surya pasti terkunci pasang surut tanpa kecuali (hanya bulan-bulan besar umumnya terkunci; Nix dan Hydra milik Pluto berputar kacau).",
+    "Jangan memastikan tanggal Bumi akan terkunci ke Bulan dalam 50 miliar tahun sebagai fakta pasti karena Matahari berevolusi jauh sebelum itu."
+  ],
+  "glosarium": [
+    {"istilah": "tidal locking", "padanan": "penguncian pasang surut"},
+    {"istilah": "synchronous rotation", "padanan": "rotasi sinkron"},
+    {"istilah": "libration", "padanan": "librasi atau goyangan semu"},
+    {"istilah": "far side", "padanan": "sisi jauh"},
+    {"istilah": "near side", "padanan": "sisi dekat"}
+  ],
+  "visual_per_beat": [
+    {"beat": "HOOK", "metafora": "Bumi dan Bulan tampak dari kutub utara orbit, wajah Bulan bertanda bendera merah selalu menghadap Bumi"},
+    {"beat": "ANGGAPAN_KELIRU", "metafora": "Pembandingan berdampingan Bulan tidak berotasi vs Bulan sinkron 1:1"},
+    {"beat": "MEKANISME_1", "metafora": "Tonjolan pasang surut gravitasi pada bola Bulan muda yang melenceng dan meredam putaran"},
+    {"beat": "MEKANISME_2", "metafora": "Pemandu menjelaskan analogi mengelilingi objek sambil terus menghadapnya"},
+    {"beat": "ANGKA_KUNCI", "metafora": "Diagram orbit 27,3 hari vs fase 29,5 hari serta sinar laser menjauh 3,8-4 cm/tahun"},
+    {"beat": "TWIST", "metafora": "Goyangan librasi membuka tepi 59% permukaan dan matahari menyinari sisi jauh saat bulan baru"},
+    {"beat": "PENUTUP", "metafora": "Pemandu astronomi di sebelah model Bumi-Bulan yang berputar harmonis di luar angkasa"}
+  ],
+  "aset_diperlukan": [
+    {"id": "EARTH_MOON_SYSTEM", "status": "BARU", "tags": ["moon", "orbit", "space"]},
+    {"id": "MOON", "status": "BARU", "tags": ["moon", "orbit", "space"]},
+    {"id": "EARTH", "status": "ADA", "tags": ["moon", "orbit", "space", "earth"]},
+    {"id": "STARFIELD", "status": "ADA", "tags": ["netral", "space"]},
+    {"id": "ASTRONAUT", "status": "ADA", "tags": ["netral", "space"]}
+  ],
+  "label_chip": [
+    "WAJAH BULAN SELALU SAMA",
+    "SISI DEKAT MENGHADAP BUMI",
+    "BENARKAH BULAN DIAM?",
+    "ANGGAPAN SISI BELAKANG GELAP",
+    "SISI JAUH TERKENA MATAHARI",
+    "JIKA BULAN TIDAK BERPUTAR",
+    "TARIKAN GRAVITASI BUMI",
+    "TONJOLAN PASANG SURUT",
+    "TONJOLAN BERGESER ARAH",
+    "ENERGI ROTASI MEREDAM",
+    "PENGUNCIAN PASANG SURUT",
+    "ROTASI SINKRON 1 BANDING 1",
+    "ANALOGI MENGELILINGI TITIK",
+    "SATU PUTARAN 27,3 HARI",
+    "SIKLUS FASE 29,5 HARI",
+    "BULAN MENJAUH TIAP TAHUN",
+    "TIDAK HANYA 50 PERSEN",
+    "GOYANGAN LIBRASI BULAN",
+    "TERLIHAT SEKITAR 59 PERSEN",
+    "PENGECUALIAN TATA SURYA",
+    "HARMONI BUMI DAN BULAN",
+    "41 PERSEN MASIH TERSEMBUNYI"
+  ],
+  "klaim": [
+    {
+      "id": "CL-01",
+      "klaim": "Bulan berputar pada porosnya dengan waktu tepat sama seperti waktu mengorbit Bumi sehingga sisi yang sama selalu menghadap Bumi.",
+      "nilai": 1,
+      "satuan": "rasio 1:1 (rotasi per orbit)",
+      "nilai_satuan": "1:1",
+      "konversi": null,
+      "konteks": "Rotasi sinkron (tidal locking) pada pasangan Bumi-Bulan saat ini.",
+      "sumber": [
+        {
+          "url": "https://science.nasa.gov/moon/tidal-locking/",
+          "penerbit": "NASA Science",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Earth’s Moon rotates, but it takes precisely as long for the Moon to spin"
+        },
+        {
+          "url": "https://svs.gsfc.nasa.gov/4709",
+          "penerbit": "NASA SVS",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "An enduring myth about the Moon is that it doesn't rotate"
+        },
+        {
+          "url": "https://manoa.hawaii.edu/exploringourfluidearth/physical/tides/tidal-movements/weird-science-tidal-locking-why-man-moon-can-always-see-you",
+          "penerbit": "University of Hawai'i at Manoa",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "causes one side of the moon (the side with “the man in the moon”)"
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "",
+      "red_team_query": "\"does the moon rotate\" misconception myth nasa.gov",
+      "red_team_result": "Didukung penuh; NASA SVS menegaskan 'tidak berputar' adalah mitos.",
+      "superlatif_didukung": true
+    },
+    {
+      "id": "CL-02",
+      "klaim": "Gravitasi Bumi meregangkan tonjolan pasang surut pada Bulan muda sehingga energi panas terlepas dan memperlambat rotasinya hingga terkunci.",
+      "nilai": null,
+      "satuan": "",
+      "nilai_satuan": "kualitatif (tarikan gravitasi -> pelepasan panas)",
+      "konversi": null,
+      "konteks": "Mekanisme fisis disipasi energi pasang surut sejak Bulan awal terbentuk.",
+      "sumber": [
+        {
+          "url": "https://science.nasa.gov/moon/tidal-locking/",
+          "penerbit": "NASA Science",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "energy was released in the form of heat"
+        },
+        {
+          "url": "https://manoa.hawaii.edu/exploringourfluidearth/physical/tides/tidal-movements/weird-science-tidal-locking-why-man-moon-can-always-see-you",
+          "penerbit": "University of Hawai'i at Manoa",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Due to the gravitational effect of the earth on the moon"
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "",
+      "red_team_query": "\"tidal locking\" mechanism energy dissipation nasa.gov",
+      "red_team_result": "Konsisten di kedua sumber Tier 1.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-03",
+      "klaim": "Satu kali rotasi Bulan dan satu kali orbit sejati mengelilingi Bumi sama-sama berlangsung sekitar 27,3 hari (655,7 jam).",
+      "nilai": 27.3,
+      "satuan": "hari",
+      "nilai_satuan": "27,3 hari (655,7 jam)",
+      "konversi": {
+        "rumus": "27.3217 * 24 = 655.7208 jam",
+        "hasil_nilai": 655.72,
+        "hasil_satuan": "jam"
+      },
+      "konteks": "Periode sidereal terhadap bintang latar menurut NASA Moon Fact Sheet.",
+      "sumber": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+          "penerbit": "NASA NSSDCA Moon Fact Sheet",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Revolution period (days) 27.3217"
+        },
+        {
+          "url": "https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html",
+          "penerbit": "NASA GSFC",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "sidereal month) is 27.32166 days"
+        },
+        {
+          "url": "https://www.rmg.co.uk/stories/space-astronomy/astronomy/night-sky-highlights-july-2026",
+          "penerbit": "Royal Observatory Greenwich",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "the Moon's surface from Earth over time"
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "",
+      "red_team_query": "\"sidereal rotation period\" Moon 27.3217 nasa",
+      "red_team_result": "Terverifikasi tepat 27,3217 hari (655,720 jam) di fact sheet dan panduan gerhana NASA serta observatorium Inggris.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-04",
+      "klaim": "Siklus fase Bulan dari purnama ke purnama berlangsung sekitar 29,5 hari karena Bumi juga bergerak mengelilingi Matahari.",
+      "nilai": 29.5,
+      "satuan": "hari",
+      "nilai_satuan": "sekitar 29,5 hari",
+      "konversi": {
+        "rumus": "29.53059 - 27.32166 = 2.20893 hari",
+        "hasil_nilai": 2.21,
+        "hasil_satuan": "hari lebih lama dari bulan sidereal"
+      },
+      "konteks": "Periode sinodik rata-rata (lunasi) dibanding periode sidereal.",
+      "sumber": [
+        {
+          "url": "https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html",
+          "penerbit": "NASA GSFC",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "synodic month is 29.53059 days"
+        },
+        {
+          "url": "https://skyandtelescope.org/astronomy-resources/what-are-the-phases-of-the-moon/",
+          "penerbit": "Sky & Telescope",
+          "tier": 2,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "takes about 29.5 days."
+        }
+      ],
+      "status": "BERBEDA",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "Sebagian halaman populer menyebut sekitar 29 atau 29,5 hari saat membahas siklus fase sinodik, berbeda ~2,21 hari dari periode orbit sejati 27,3 hari (sidereal).",
+      "red_team_query": "27.3 vs 29.5 moon orbit synodic sidereal nasa",
+      "red_team_result": "Perbedaan definisi terkonfirmasi jelas antara bulan sidereal dan sinodik.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-05",
+      "klaim": "Berkat goyangan semu bernama librasi, pengamat di Bumi bisa melihat sekitar 59% permukaan Bulan seiring waktu, sementara sekitar 41% tetap tersembunyi.",
+      "nilai": 59,
+      "satuan": "%",
+      "nilai_satuan": "sekitar 59%",
+      "konversi": {
+        "rumus": "100 - 59 = 41%",
+        "hasil_nilai": 41,
+        "hasil_satuan": "% tidak terlihat"
+      },
+      "konteks": "Akumulasi area teramati akibat orbit elips dan kemiringan sumbu Bulan ~6,7 derajat.",
+      "sumber": [
+        {
+          "url": "https://www.esa.int/media/craters-on-the-edge",
+          "penerbit": "ESA",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "around 59% of the lunar surface owing to factors"
+        },
+        {
+          "url": "https://www.rmg.co.uk/stories/space-astronomy/astronomy/night-sky-highlights-july-2026",
+          "penerbit": "Royal Observatory Greenwich",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "observe up to 59% of the Moon's surface from Earth over time"
+        }
+      ],
+      "status": "BERBEDA",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "Separuh bola (50%) terlihat dalam satu pengamatan sesaat, tetapi akumulasi librasi selama beberapa siklus memperlihatkan sekitar 59% permukaan.",
+      "red_team_query": "\"59%\" libration moon esa.int rmg.co.uk",
+      "red_team_result": "Kedua sumber Tier 1 sepakat pada angka sekitar 59%.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-06",
+      "klaim": "Goyangan librasi terjadi karena orbit Bulan lonjong (eksentrisitas 0,0549) dan sumbu rotasinya miring sekitar 6,7 derajat terhadap bidang orbitnya.",
+      "nilai": 6.7,
+      "satuan": "derajat",
+      "nilai_satuan": "sekitar 6,7 derajat",
+      "konversi": {
+        "rumus": "round(6.68, 1) = 6.7",
+        "hasil_nilai": 6.7,
+        "hasil_satuan": "derajat (pembulatan 6,68°)"
+      },
+      "konteks": "Obliquity to orbit 6,68° dan orbit eccentricity 0,0549 membuat laju orbit berubah di periapsis/apoapsis.",
+      "sumber": [
+        {
+          "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+          "penerbit": "NASA Moon Fact Sheet",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Obliquity to orbit (deg) 6.68"
+        },
+        {
+          "url": "https://www.rmg.co.uk/stories/space-astronomy/astronomy/night-sky-highlights-july-2026",
+          "penerbit": "Royal Observatory Greenwich",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "rotational axis is tilted by about 6.7 degrees"
+        },
+        {
+          "url": "https://www.planetary.org/space-images/twenty-full-moons",
+          "penerbit": "The Planetary Society",
+          "tier": 2,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Moon travels slower near apoapsis than periapsis, while its rotation rate is constant"
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "",
+      "red_team_query": "moon obliquity 6.68 6.7 degrees libration",
+      "red_team_result": "NASA Fact Sheet mencatat 6,68 derajat; Royal Observatory membulatkan 6,7 derajat.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-07",
+      "klaim": "Pengukuran laser Apollo menunjukkan Bulan terus menjauh dari Bumi sekitar 3,8 hingga 4 sentimeter per tahun akibat tarikan pasang surut laut.",
+      "nilai": 3.8,
+      "satuan": "sentimeter/tahun",
+      "nilai_satuan": "sekitar 3,8 hingga 4 sentimeter per tahun",
+      "konversi": {
+        "rumus": "3.8 cm/tahun * 100 tahun / 100 = 3.8 meter/abad",
+        "hasil_nilai": 3.8,
+        "hasil_satuan": "meter per abad"
+      },
+      "konteks": "Eksperimen Lunar Laser Ranging dari retroreflektor Apollo 11, 14, dan 15.",
+      "sumber": [
+        {
+          "url": "https://www.jpl.nasa.gov/news/the-apollo-experiment-that-keeps-on-giving/",
+          "penerbit": "NASA JPL",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "increases by 1.5 inches (3.8 centimeters) a year"
+        },
+        {
+          "url": "https://science.nasa.gov/moon/tidal-locking/",
+          "penerbit": "NASA Science",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "about an inch-and-a-half (4 cm) per year"
+        },
+        {
+          "url": "https://www.skyatnightmagazine.com/space-science/tide-marks-moon-orbited-closer-earth",
+          "penerbit": "BBC Sky at Night Magazine",
+          "tier": 2,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "drifting away from Earth at a rate of 3.8cm per year"
+        }
+      ],
+      "status": "BERBEDA",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "Pengukuran instrumen Lunar Laser Ranging di NASA JPL/Fact Sheet/BBC Sky at Night mencatat 3,8 cm/tahun, sedangkan ringkasan populer NASA Science membulatkan menjadi sekitar 4 cm/tahun.",
+      "red_team_query": "Moon moving away 3.8 cm year NASA JPL",
+      "red_team_result": "Ditemukan perbedaan pembulatan 3,8 vs 4 cm; dilaporkan sebagai rentang.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-08",
+      "klaim": "Sisi jauh Bulan bukanlah sisi gelap permanen karena tetap mendapat cahaya Matahari secara bergantian sama banyaknya dengan sisi dekat.",
+      "nilai": null,
+      "satuan": "",
+      "nilai_satuan": "kualitatif (pencahayaan seimbang)",
+      "konversi": null,
+      "konteks": "Saat fase bulan baru dari Bumi, sisi jauh Bulan tersinari penuh Matahari.",
+      "sumber": [
+        {
+          "url": "https://starchild.gsfc.nasa.gov/docs/StarChild/solar_system_level2/dark_side.html",
+          "penerbit": "NASA GSFC StarChild",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "gets just as much sunlight on it as the side we do see"
+        },
+        {
+          "url": "https://skyandtelescope.org/astronomy-resources/what-are-the-phases-of-the-moon/",
+          "penerbit": "Sky & Telescope",
+          "tier": 2,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "no permanent \"dark side of the Moon.\""
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "",
+      "red_team_query": "\"far side of the Moon\" \"dark side\" misconception nasa",
+      "red_team_result": "Konsisten di NASA StarChild dan Sky & Telescope.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-09",
+      "klaim": "Foto pertama sisi jauh Bulan diambil pada tahun 1959 oleh wahana Soviet Luna 3.",
+      "nilai": 1959,
+      "satuan": "tahun",
+      "nilai_satuan": "tahun 1959",
+      "konversi": null,
+      "konteks": "Sebelum tahun 1959 manusia di Bumi belum pernah melihat peta sisi jauh Bulan.",
+      "sumber": [
+        {
+          "url": "https://manoa.hawaii.edu/exploringourfluidearth/physical/tides/tidal-movements/weird-science-tidal-locking-why-man-moon-can-always-see-you",
+          "penerbit": "University of Hawai'i at Manoa",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "until 1959, when photographs were transmitted from the Soviet spacecraft Luna 3"
+        },
+        {
+          "url": "https://science.nasa.gov/moon/viewing-tips/",
+          "penerbit": "NASA Science",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Moon Viewing Tips - NASA Science"
+        }
+      ],
+      "status": "DIBUANG",
+      "dipakai_di_narasi": false,
+      "catatan_beda": "Dibuang dari narasi karena sumber kedua non-blog yang mengonfirmasi tanggal persis Luna 3 1959 di fetch ini berasal dari spacecentre.co.uk yang memiliki path '/blog/'; kita tidak mengandalkan blog sesuai aturan 0.2/0.5.",
+      "red_team_query": "Luna 3 1959 far side Tier 1 confirmation",
+      "red_team_result": "Tidak dipakai di narasi untuk menjaga 100% syarat dua sumber non-blog yang menyebut persis fakta itu.",
+      "superlatif_didukung": false
+    },
+    {
+      "id": "CL-10",
+      "klaim": "Hanya bulan-bulan berukuran besar di tata surya yang umum terkunci pasang surut, sementara satelit kecil seperti Nix dan Hydra milik Pluto berputar kacau.",
+      "nilai": null,
+      "satuan": "",
+      "nilai_satuan": "kualitatif (pengecualian satelit kecil)",
+      "konversi": null,
+      "konteks": "Red-team pengecualian terhadap penguncian pasang surut.",
+      "sumber": [
+        {
+          "url": "https://science.nasa.gov/moon/tidal-locking/",
+          "penerbit": "NASA Science",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "All the solar system’s large moons are tidally locked with their planets"
+        },
+        {
+          "url": "https://science.nasa.gov/missions/hubble/hubble-finds-two-chaotically-tumbling-pluto-moons/",
+          "penerbit": "NASA Hubble Mission Team",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "two of Pluto's moons, Nix and Hydra, are wobbling unpredictably"
+        },
+        {
+          "url": "https://manoa.hawaii.edu/exploringourfluidearth/physical/tides/tidal-movements/weird-science-tidal-locking-why-man-moon-can-always-see-you",
+          "penerbit": "University of Hawai'i at Manoa",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "Most of the major moons in our solar system rotate synchronously with their planets."
+        }
+      ],
+      "status": "TERVERIFIKASI",
+      "dipakai_di_narasi": true,
+      "catatan_beda": "Univ. Hawai'i menulis 'Most of the major moons' dan NASA menyebut 'large moons', sementara Hubble membuktikan bulan kecil Pluto berotasi kacau.",
+      "red_team_query": "Hyperion Nix Hydra chaotic rotation tidal locking exception",
+      "red_team_result": "Berhasil mencegah over-klaim 'semua bulan'.",
+      "superlatif_didukung": true
+    },
+    {
+      "id": "CL-DROP-01",
+      "klaim": "Semua bulan di tata surya terkunci pasang surut dengan planetnya.",
+      "nilai": null,
+      "satuan": "",
+      "nilai_satuan": "over-klaim (dibuang)",
+      "konversi": null,
+      "konteks": "Dibuang karena terbantahkan oleh rotasi kacau Nix dan Hydra (Pluto).",
+      "sumber": [
+        {
+          "url": "https://science.nasa.gov/missions/hubble/hubble-finds-two-chaotically-tumbling-pluto-moons/",
+          "penerbit": "NASA Hubble",
+          "tier": 1,
+          "tanggal_akses": "2026-11-29",
+          "cuplikan": "two of Pluto's moons, Nix and Hydra, are wobbling unpredictably"
+        }
+      ],
+      "status": "DIBUANG",
+      "dipakai_di_narasi": false,
+      "catatan_beda": "Terbantahkan saat pencarian red-team.",
+      "red_team_query": "Pluto moons Nix Hydra chaotic",
+      "red_team_result": "Ditolak / dibuang.",
+      "superlatif_didukung": false
+    }
+  ]
+}

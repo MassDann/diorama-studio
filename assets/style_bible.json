@@ -1,0 +1,258 @@
+{
+  "version": "1.0.0",
+  "scale": {
+    "unit": "meters",
+    "blender_unit_per_meter": 1.0,
+    "human_height_m": 1.70,
+    "forward_axis": "+Y",
+    "up_axis": "+Z",
+    "origin_rule": "ground_contact_center_z0"
+  },
+  "render": {
+    "view_transform": "Standard",
+    "look": "None",
+    "exposure": 0.0,
+    "compositor_warm_shadows": true,
+    "haze_max_mix": 0.25,
+    "allowed_lenses_mm": [28, 35, 50, 85],
+    "poly_budget": {
+      "hero": 8000,
+      "support": 2000,
+      "background": 500
+    },
+    "color_targets": {
+      "saturation_range": [0.36, 0.48],
+      "luminance_range": [0.30, 0.42],
+      "p5_max": 0.11,
+      "p95_range": [0.62, 0.75]
+    }
+  },
+  "palette": {
+    "anchor_warm_brown_1": "#8B5C4C",
+    "anchor_warm_brown_2": "#714835",
+    "anchor_warm_brown_3": "#866540",
+    "anchor_warm_brown_4": "#6E4A2E",
+    "anchor_warm_brown_5": "#733E20",
+    "anchor_warm_brown_6": "#532B14",
+    "anchor_dark_1": "#3C1A15",
+    "anchor_dark_2": "#2D1F16",
+    "anchor_dark_3": "#260F06",
+    "anchor_cream_1": "#E1D8BB",
+    "anchor_cream_2": "#E0C48E",
+    "anchor_red_accent": "#A8281A",
+    "anchor_grey_green": "#55615B",
+    "anchor_dark_teal": "#2A4246",
+    "outline_dark": "#161210",
+    "shoe_dark": "#1A1512",
+
+    "skin_tan_warm": {"lit": "#E5BC8A", "shadow": "#A87446"},
+    "skin_light_warm": {"lit": "#EBC99F", "shadow": "#B5855A"},
+    "skin_olive_fair": {"lit": "#DFBE94", "shadow": "#9C7B56"},
+    "skin_bronze": {"lit": "#CF9864", "shadow": "#8E5D36"},
+    "skin_pale_cool": {"lit": "#D9C8B2", "shadow": "#94806A"},
+
+    "aircraft_white": {"lit": "#E1D8BB", "shadow": "#9B9076"},
+    "livery_navy": {"lit": "#273A4A", "shadow": "#16222D"},
+    "livery_red": {"lit": "#A8281A", "shadow": "#61150D"},
+    "livery_gold": {"lit": "#D89A32", "shadow": "#8A5B14"},
+    "metal_hull": {"lit": "#B8B2A6", "shadow": "#6E685E"},
+    "metal_dark": {"lit": "#3A3E42", "shadow": "#1F2226"},
+    "metal_chrome": {"lit": "#D8D4CA", "shadow": "#858078"},
+    "rubber_tire": {"lit": "#221E1C", "shadow": "#120F0E"},
+    "glass_clear": {"lit": "#7FB3C8", "shadow": "#3A6475"},
+    "glass_dark": {"lit": "#1C2B33", "shadow": "#0E171C"},
+
+    "iss_wall_cream": {"lit": "#D8CEB8", "shadow": "#8A7D66"},
+    "iss_panel_tan": {"lit": "#9E8464", "shadow": "#5E4A34"},
+    "iss_floor_slate": {"lit": "#4A5254", "shadow": "#2A2F32"},
+    "iss_rack_teal": {"lit": "#2A4246", "shadow": "#182729"},
+    "iss_handrail_gold": {"lit": "#D49B35", "shadow": "#825A14"},
+    "solar_panel_blue": {"lit": "#1D426B", "shadow": "#0E233D"},
+    "solar_frame_cream": {"lit": "#CFC5AE", "shadow": "#7D7462"},
+    "gold_foil": {"lit": "#C88E28", "shadow": "#784F10"},
+
+    "water_blue": {"lit": "#3EA6D6", "shadow": "#1E668F"},
+    "water_bright": {"lit": "#B5E6FA", "shadow": "#4D9EC4"},
+    "soap_foam": {"lit": "#EFE8D8", "shadow": "#ABA08E"},
+    "towel_teal": {"lit": "#2E7378", "shadow": "#1A4548"},
+    "towel_terracotta": {"lit": "#A84A2A", "shadow": "#632814"},
+    "velcro_dark": {"lit": "#2B2622", "shadow": "#171412"},
+    "tile_warm": {"lit": "#D4C6AA", "shadow": "#8E7E64"},
+    "tile_grout": {"lit": "#756752", "shadow": "#473D2E"},
+
+    "earth_ocean": {"lit": "#1B4E82", "shadow": "#0D2947"},
+    "earth_land": {"lit": "#6B7C44", "shadow": "#3E4A24"},
+    "earth_cloud": {"lit": "#E6DEC8", "shadow": "#A19782"},
+    "moon_regolith": {"lit": "#B5A588", "shadow": "#5E5240"},
+    "moon_mare": {"lit": "#4E5B73", "shadow": "#242D3D"},
+    "ocean_water": {"lit": "#1F5E8E", "shadow": "#0F3859"},
+    "deck_grey": {"lit": "#4B5259", "shadow": "#2B3036"},
+    "teeth_white": {"lit": "#F4F0E6", "shadow": "#C9C2B4"},
+    "tongue_pink": {"lit": "#D9686B", "shadow": "#913A3D"},
+
+    "emissive_cyan": {"lit": "#29C5E0", "shadow": "#126F82", "emissive": true, "strength": 3.5},
+    "emissive_green": {"lit": "#40C968", "shadow": "#1C6E34", "emissive": true, "strength": 3.2},
+    "emissive_lunar_laser": {"lit": "#3DE07A", "shadow": "#197A3D", "emissive": true, "strength": 3.6},
+    "emissive_amber": {"lit": "#E89B25", "shadow": "#8A5610", "emissive": true, "strength": 3.5},
+    "emissive_red": {"lit": "#D93626", "shadow": "#7D1A10", "emissive": true, "strength": 4.0},
+    "emissive_warm": {"lit": "#F2C98A", "shadow": "#9C7338", "emissive": true, "strength": 4.2},
+    "sun_disc": {"lit": "#EFE3C8", "shadow": "#EFE3C8", "emissive": true, "strength": 2.5},
+
+    "uniform_captain": {"lit": "#233447", "shadow": "#141E2B"},
+    "uniform_copilot": {"lit": "#2A3E52", "shadow": "#182433"},
+    "uniform_hivis": {"lit": "#E3B226", "shadow": "#946B0D"},
+    "uniform_mechanic": {"lit": "#2C5B8E", "shadow": "#183557"},
+    "uniform_shirt_white": {"lit": "#E1D8BB", "shadow": "#9C927A"},
+    "uniform_eva_white": {"lit": "#DFD7C4", "shadow": "#998F7C"},
+    "uniform_iva_blue": {"lit": "#2B4D6B", "shadow": "#182D42"},
+    "uniform_casual_a": {"lit": "#8B5C4C", "shadow": "#533226"},
+    "uniform_casual_b": {"lit": "#55615B", "shadow": "#313A35"},
+    "helmet_yellow": {"lit": "#E3B428", "shadow": "#966E0E"}
+  },
+  "moods": {
+    "day": {
+      "sky": "#3F78B2",
+      "horizon_haze": "#B8DCF0",
+      "haze_mix": 0.42,
+      "sun_color": "#FFF0D6",
+      "sun_energy": 4.3,
+      "sun_rot_deg": [48, 12, -38],
+      "sun_angle_deg": 1.0,
+      "fill_color": "#94B9D8",
+      "fill_energy": 0.72,
+      "pendant_energy": 0.0
+    },
+    "dawn": {
+      "sky": "#43588F",
+      "horizon_haze": "#F2B078",
+      "haze_mix": 0.52,
+      "sun_color": "#FFC994",
+      "sun_energy": 4.1,
+      "sun_rot_deg": [68, 10, -45],
+      "sun_angle_deg": 1.1,
+      "fill_color": "#827CA3",
+      "fill_energy": 0.56,
+      "pendant_energy": 0.0
+    },
+    "dusk": {
+      "sky": "#2F507D",
+      "horizon_haze": "#EBA572",
+      "haze_mix": 0.58,
+      "sun_color": "#FFA661",
+      "sun_energy": 4.4,
+      "sun_rot_deg": [72, 8, -50],
+      "sun_angle_deg": 1.1,
+      "fill_color": "#647294",
+      "fill_energy": 0.55,
+      "pendant_energy": 40.0
+    },
+    "night": {
+      "sky": "#161D29",
+      "horizon_haze": "#2A3546",
+      "haze_mix": 0.16,
+      "sun_color": "#7892B5",
+      "sun_energy": 1.35,
+      "sun_rot_deg": [52, 10, -35],
+      "sun_angle_deg": 3.0,
+      "fill_color": "#263345",
+      "fill_energy": 0.30,
+      "pendant_energy": 95.0
+    },
+    "interior": {
+      "sky": "#3B2B22",
+      "horizon_haze": "#533A2C",
+      "haze_mix": 0.10,
+      "sun_color": "#FFE0B2",
+      "sun_energy": 2.2,
+      "sun_rot_deg": [42, 15, -30],
+      "sun_angle_deg": 4.0,
+      "fill_color": "#7D756C",
+      "fill_energy": 0.48,
+      "pendant_energy": 115.0
+    },
+    "space": {
+      "sky": "#223454",
+      "horizon_haze": "#5675A6",
+      "haze_mix": 0.68,
+      "sun_color": "#FFF0D6",
+      "sun_energy": 5.4,
+      "sun_rot_deg": [44, 18, -42],
+      "sun_angle_deg": 1.2,
+      "fill_color": "#6D94C9",
+      "fill_energy": 0.85,
+      "pendant_energy": 0.0
+    }
+  },
+  "cast_bible": {
+    "CAPTAIN": {
+      "skin": "skin_tan_warm",
+      "torso": "uniform_captain",
+      "pants": "uniform_captain",
+      "hat": "captain_cap",
+      "accessories": ["tie_black", "stripes_4_gold"]
+    },
+    "COPILOT": {
+      "skin": "skin_light_warm",
+      "torso": "uniform_copilot",
+      "pants": "uniform_copilot",
+      "hat": "captain_cap",
+      "accessories": ["tie_black", "stripes_3_gold"]
+    },
+    "GROUND_CREW": {
+      "skin": "skin_bronze",
+      "torso": "uniform_hivis",
+      "pants": "metal_dark",
+      "hat": "helmet_white",
+      "accessories": ["reflective_stripes", "ear_defender"]
+    },
+    "MECHANIC": {
+      "skin": "skin_olive_fair",
+      "torso": "uniform_mechanic",
+      "pants": "uniform_mechanic",
+      "hat": "helmet_yellow",
+      "accessories": ["tool_belt"]
+    },
+    "ATC": {
+      "skin": "skin_light_warm",
+      "torso": "uniform_shirt_white",
+      "pants": "metal_dark",
+      "hat": "none",
+      "accessories": ["headset", "tie_red"]
+    },
+    "CONTROLLER": {
+      "skin": "skin_tan_warm",
+      "torso": "uniform_shirt_white",
+      "pants": "metal_dark",
+      "hat": "none",
+      "accessories": ["headset", "tie_navy"]
+    },
+    "ASTRONAUT": {
+      "skin": "skin_tan_warm",
+      "torso": "uniform_eva_white",
+      "pants": "uniform_eva_white",
+      "hat": "helmet_clear_eva",
+      "accessories": ["plss_backpack", "collar_gold", "generic_patch"]
+    },
+    "ASTRONAUT_IVA": {
+      "skin": "skin_tan_warm",
+      "torso": "uniform_iva_blue",
+      "pants": "uniform_iva_blue",
+      "hat": "hair_short_dark",
+      "accessories": ["generic_patch", "belt_dark"]
+    },
+    "PASSENGER_A": {
+      "skin": "skin_light_warm",
+      "torso": "uniform_casual_a",
+      "pants": "metal_dark",
+      "hat": "hair_short_dark",
+      "accessories": []
+    },
+    "PASSENGER_B": {
+      "skin": "skin_pale_cool",
+      "torso": "uniform_casual_b",
+      "pants": "livery_navy",
+      "hat": "hair_bob_brown",
+      "accessories": ["glasses"]
+    }
+  }
+}
