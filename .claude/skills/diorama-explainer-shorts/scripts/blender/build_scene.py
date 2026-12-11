@@ -350,7 +350,7 @@ def assemble_shot_scene(shot, shot_idx, total_frames):
             rot_raw = a.get("rot", (0, 0, 0))
             rot = (0, 0, math.radians(rot_raw)) if isinstance(rot_raw, (int, float)) else tuple(math.radians(v) for v in rot_raw)
             sc = float(a.get("scale", 1.0))
-            extra = dict(a.get("kwargs", {}))
+            extra = {k: v for k, v in (a.get("kwargs") or {}).items() if k not in ("name", "location", "rotation", "scale", "pos", "rot")}
             res = build_asset(aid, name=f"Asset_{shot_idx}_{idx_a}_{aid}", location=pos, rotation=rot, scale=sc, **extra)
             if "anim" in a:
                 anim_cfg = dict(a["anim"])
@@ -480,9 +480,9 @@ def render_shot(shot, shot_idx, out_dir, width, height, fps=30):
     scene.render.image_settings.file_format = "PNG"
 
     if hasattr(scene, "eevee_next"):
-        scene.eevee_next.taa_render_samples = 16
+        scene.eevee_next.taa_render_samples = 24
     elif hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 16
+        scene.eevee.taa_render_samples = 24
 
     dur = float(shot.get("duration", 4.0))
     total_frames = max(1, int(round(dur * fps)))

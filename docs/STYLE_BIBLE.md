@@ -51,3 +51,23 @@ Aturan permanen berikut wajib dijaga di setiap render agar kualitas visual terus
    - Awan horizon tersusun berlapis (`5` klaster cumulonimbus 7-gumpalan) dengan gradien senja/siang hangat (`horizon_haze` `0.42–0.58`).
    - Topik kapal induk/EMALS wajib memakai `CARRIER_DECK` (`mode="deck"` + `mode="console"`) dan `EMALS_TRACK`; pesawat komersial `AIRLINER` dilarang masuk ke adegan kapal induk militer.
    - Pastikan metrik warna `qa_video.py` menjaga `saturation_mean ∈ [0.36, 0.48]`, `luminance_mean ∈ [0.30, 0.42]`, dan `p5 <= 0.11`.
+
+---
+
+## 7. Standar Kerapihan Aset 3D & Video (`wertTlCB3X0` Benchmark)
+1. **Halus & Bebas Z-Fighting (`common.py`, `MOON.py`, `EARTH.py`, `EARTH_MOON_SYSTEM.py`, `PROCEDURAL_PROP.py`):**
+   - Resolusi kurva default: `sphere` minimal `36x24` (`EARTH` `32x20`), `cylinder`/`cone` `32`, `torus` `44x18`.
+   - Geometri tempel (seperti *maria* / kawah Bulan) wajib diberi jarak/offset bersih agar bebas artefak *z-fighting* dan belang bayangan.
+   - Komponen `cube` di `PROCEDURAL_PROP` otomatis memakai bevel halus (`0.025`) bila tidak ditentukan.
+2. **Outline Komik Tipis & Presisi (`common.py`, `characters.py`):**
+   - Ketebalan kontur dirapikan menjadi `0.005–0.009 m` (`head=0.009`, `torso=0.006`, `moon/earth=0.005–0.006`) agar siluet bersih tanpa halo hitam tebal.
+   - Cincin orbit `EARTH_MOON_SYSTEM` ramping (`tube=0.016 m`) agar komposisi fokus ke subjek utama.
+3. **Kerapihan Overlay 2D (`ui.py`, `overlay.py`):**
+   - Caption kata memakai huruf kapital penuh (`UPPERCASE`) yang konsisten dengan stroke gelap pekat `(14,16,30)` dan highlight kuning emas `(255,208,48)`.
+   - Chip label atas memakai radius sudut halus (`7*s`) dan bayangan jatuh lembut, sedangkan vignette sudut diperhalus (`alpha <= 68`).
+
+---
+
+## 8. Standar Konteks Dudukan Fisik & Detail Tinggi (Anti-Aset-Telanjang)
+1. **Induk / Dudukan Fisik Wajib Hadir:** Komponen mekanis/teknis dilarang melayang atau berdiri sendirian tanpa struktur induknya (`LANDING_GEAR` menyertakan perut bodi + ruang roda + pintu bay; `TURBINE_ENGINE` terpasang di *pylon* + sayap + dinding fuselage; `AIRCRAFT_TIRE` mandiri memakai *wheel chocks* kuning + penyangga as).
+2. **Detail Aset Baru (`CUSTOM_*` & Modul `.py`):** Wajib minimal `8–12+` komponen bermakna (bevel halus, cincin klem, selang/pipa hidrolik, baut kontras, indikator emissive, serta dudukan kontekstualnya), bukan kotak/silinder polos.

@@ -41,9 +41,9 @@ def make_vignette(W, H):
     nx = (x - W * 0.5) / (W * 0.5)
     ny = (y - H * 0.5) / (H * 0.5)
     r2 = nx * nx + ny * ny
-    # Smooth corner falloff starting only past r > 0.78, max alpha ~85 at far corners
-    t = np.clip((np.sqrt(r2) - 0.78) / 0.65, 0.0, 1.0)
-    alpha = (t * t * (3.0 - 2.0 * t) * 85.0).astype(np.uint8)
+    # Smooth corner falloff starting only past r > 0.80, max alpha ~68 at far corners
+    t = np.clip((np.sqrt(r2) - 0.80) / 0.65, 0.0, 1.0)
+    alpha = (t * t * (3.0 - 2.0 * t) * 68.0).astype(np.uint8)
     rgba = np.zeros((H, W, 4), dtype=np.uint8)
     rgba[:, :, 0] = 10
     rgba[:, :, 1] = 8

@@ -4,6 +4,12 @@
 > 1. **DILARANG menggunakan aset 3D yang tidak ada hubungannya dengan topik video** (contoh: topik bukan luar angkasa/ISS tapi pakai `ISS_HYGIENE_BAY` atau `SPACE_STATION`; topik bukan penerbangan tapi pakai `AIRLINER`; topik bukan ruang kendali tapi pakai `MISSION_CONTROL`).
 > 2. **Jika aset 3D belum tersedia, BUAT DULU aset 3D-nya sebelum lanjut merender.** Jangan pernah menambal kekosongan dengan aset lain yang tidak nyambung.
 > 3. **WAJIB beri keterangan sedang membuat aset apa** (di terminal maupun di log/progress Web Studio) setiap kali aset 3D baru sedang dibuat.
+4. **WAJIB Detail Tinggi & Konteks Dudukan Fisik (Anti-Aset-Telanjang):**
+   - Setiap komponen tidak boleh berdiri sendirian atau melayang tanpa induk fisiknya:
+     - `LANDING_GEAR` wajib disertai perut bodi pesawat, ruang roda (*wheel well*), dan pintu bay terbuka di atasnya.
+     - `TURBINE_ENGINE` wajib menempel pada *pylon* dan sayap/bodi pesawat, bukan ditaruh di atas kotak abu-abu di landasan kosong.
+     - `AIRCRAFT_TIRE` mandiri wajib memakai ganjal roda (*wheel chocks*) dan dongkrak/penyangga as (*jack stand*).
+   - Aset 3D baru (`CUSTOM_*` atau `.py` baru) wajib dirakit detail (`8–12+ parts` terstruktur dengan *bevel*, klem/pipa/baut, warna kontras, serta dudukan/konteks lingkungannya).
 
 ---
 

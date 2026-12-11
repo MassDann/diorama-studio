@@ -213,7 +213,7 @@ async def api_generate(request):
         "step": 1,
         "total_steps": 5,
         "progress": 2,
-        "substep": "Memulai riset fakta Wikipedia ID & EN...",
+        "substep": "Memulai riset fakta multi-sumber (OpenAlex, arXiv, NASA & Wikipedia)...",
         "message": "Memulai riset fakta topik...",
         "logs": [],
         "created_at": time.time(),
@@ -238,7 +238,7 @@ async def run_production_pipeline(job_id, title, details, voice, target_dur, ren
     try:
         # FASE 1: Riset Fakta Multi-Sumber
         job["step"] = 1
-        set_prog(5, "Fase 1: Riset Fakta Multi-Sumber (Wikipedia ID & EN)")
+        set_prog(5, "Fase 1: Riset Fakta Multi-Sumber (OpenAlex, arXiv, NASA & Wikipedia)")
         log(f"Fase 1: Meriset '{title}' ({'dengan detail kreator' if details else 'riset mandiri otomatis'})...")
         research_data = await loop.run_in_executor(None, AGENT.research, title, details)
         sources = research_data.get("sources", [])

@@ -77,8 +77,7 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
     root.rotation_euler = rotation
     root.scale = (scale, scale, scale)
 
-    # 16 segments x 10 rings = 288 tris + atmosphere rim 12 x 8 = 168 tris -> total 456 tris <= 500 bg budget
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=10.0, segments=16, ring_count=10, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=10.0, segments=32, ring_count=20, location=(0, 0, 0))
     sphere = bpy.context.active_object
     sphere.name = "Earth_Body"
     sphere.parent = root
@@ -87,7 +86,7 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
 
     # Translucent sky-blue atmospheric Fresnel halo shell
     m_atmos = token_mat("water_bright", mat_name="TL_Earth_Atmos", alpha=0.14, rim=0.95, roughness=0.2)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=10.35, segments=12, ring_count=8, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=10.35, segments=24, ring_count=16, location=(0, 0, 0))
     atmo = bpy.context.active_object
     atmo.name = "Earth_Atmosphere"
     atmo.parent = root

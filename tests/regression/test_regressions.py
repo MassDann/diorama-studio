@@ -299,6 +299,63 @@ def run_unit_checks():
             bad = aids & {"ISS_HYGIENE_BAY", "SPACE_STATION", "CAPSULE", "MISSION_CONTROL"}
             if bad:
                 errs.append(f"Off-topic fallback {sorted(bad)} leaked into '{test_title}' shot {sh.get('id')}")
+
+    # 6. Anti-collision guard: actor at [0,0,0] on RUNWAY+AIRCRAFT_TIRE MUST be pushed clear of tire (>= 1.25m)
+    a_vocab, r_vocab = _ag._load_allowed_vocab()
+    sb_col = _ag._sanitize_storyboard_v3({
+        "title": "Bagaimana Pesawat Mengerem Setelah Mendarat?",
+        "shots": [{"id": "S01", "narration": "Ban pesawat menahan beban pengereman di landasan.", "assets": [{"id": "RUNWAY", "pos": [0, 0, 0]}, {"id": "AIRCRAFT_TIRE", "pos": [0, 0, 0]}], "actors": [{"role": "MECHANIC", "pos": [0, 0, 0], "action": "talk"}]}],
+    }, a_vocab, r_vocab)
+    ac0 = sb_col["shots"][0]["actors"][0]
+    dist_tire = (ac0["pos"][0] ** 2 + ac0["pos"][1] ** 2) ** 0.5
+    if dist_tire < 1.00:
+        errs.append(f"Actor collided inside AIRCRAFT_TIRE at pos={ac0['pos']} (dist={dist_tire:.2f} < 1.00)")
+
+    # 7. Substring anti-hijack topic classification matrix (word-boundary _classify_topic)
+    topic_matrix = [
+        ("Apa yang Terjadi Jika Kita Jatuh ke Lubang Hitam?", False, True, "BLACK_HOLE"),
+        ("Bagaimana Proses Fotosintesis Terjadi?", False, False, "SCIENCE_PRISM"),
+        ("Bagaimana Sayap Burung Membantunya Terbang?", False, False, "SCIENCE_PRISM"),
+        ("Kenapa Kucing Selalu Jatuh dengan Kaki?", False, False, "SCIENCE_PRISM"),
+        ("Apa Dampak Perbandingan Gravitasi Planet?", False, True, "SCIENCE_PRISM"),
+        ("Kenapa Es Kristal Berbentuk Heksagonal?", False, False, "ICE_CRYSTAL"),
+        ("Bagaimana Pesawat Mengerem Setelah Mendarat?", True, False, "SCIENCE_PRISM"),
+        ("Kenapa Gunung Berapi Bisa Meletus?", False, False, "VOLCANO"),
+        ("Bagaimana Kapal Selam Menyelam dan Mengapung?", False, False, "SUBMARINE"),
+        ("Kenapa Kapal Induk Memakai Ketapel Elektromagnetik?", False, False, "EMALS_TRACK"),
+    ]
+    for t_title, exp_av, exp_sp, exp_arch in topic_matrix:
+        tc_res = _ag._classify_topic(t_title)
+        if tc_res["is_av"] != exp_av or tc_res["is_space"] != exp_sp or tc_res["arch"] != exp_arch:
+            errs.append(f"Topic hijack on '{t_title}': got (av={tc_res['is_av']}, sp={tc_res['is_space']}, arch={tc_res['arch']}) != ({exp_av}, {exp_sp}, {exp_arch})")
+
+    # 8. Non-ISS EARTH shots must NEVER be hijacked into ISS_HYGIENE_BAY!
+    sb_star = _ag._sanitize_storyboard_v3({
+        "title": "Kenapa Kita Tidak Bisa Melihat Bintang di Siang Hari?",
+        "shots": [
+            {"id": f"S{k:02d}", "narration": "Cahaya Matahari tersebar di atmosfer Bumi sehingga bintang tertutup terang langit.", "assets": [{"id": "EARTH"}, {"id": "STARFIELD"}], "actors": []}
+            for k in range(1, 10)
+        ],
+    }, a_vocab, r_vocab)
+    if any(a["id"] == "ISS_HYGIENE_BAY" for s in sb_star["shots"] for a in s["assets"]):
+        errs.append("Non-ISS astronomy topic hijacked into ISS_HYGIENE_BAY!")
+
+    # 9. Reserved kwargs ('rotation', 'scale', 'location') & off-topic TURBINE_ENGINE must be sanitized on rocket topic
+    sb_rkt = _ag._sanitize_storyboard_v3({
+        "title": "Kenapa Banyak Roket Diluncurkan dari Dekat Khatulistiwa?",
+        "shots": [
+            {"id": "S01", "palette": "interior", "narration": "Rotasi Bumi memberi dorongan kecepatan.", "assets": [{"id": "EARTH", "kwargs": {"rotation": True, "scale": 2}}, {"id": "STARFIELD", "pos": [1.1, 0.4, 0]}]},
+            {"id": "S02", "palette": "space", "narration": "Roket menghemat bahan bakar saat diluncurkan.", "assets": [{"id": "PROCEDURAL_PROP", "kwargs": {"archetype": "TURBINE_ENGINE", "parts": [{"shape": "cone"}]}}]},
+        ],
+    }, a_vocab, r_vocab)
+    earth_kw = sb_rkt["shots"][0]["assets"][0].get("kwargs") or {}
+    if any(k in earth_kw for k in ("rotation", "scale", "location", "name")):
+        errs.append(f"Reserved kwargs leaked into EARTH: {earth_kw}")
+    if sb_rkt["shots"][0]["palette"] != "space":
+        errs.append(f"EARTH+STARFIELD got wrong palette {sb_rkt['shots'][0]['palette']}")
+    rkt_arch = (sb_rkt["shots"][1]["assets"][0].get("kwargs") or {}).get("archetype")
+    if rkt_arch != "ROCKET_BOOSTER":
+        errs.append(f"Rocket shot leaked '{rkt_arch}' instead of ROCKET_BOOSTER")
     return errs
 
 

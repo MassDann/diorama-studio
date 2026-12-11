@@ -67,27 +67,27 @@ _cap_cache = {}
 
 
 def caption_image(text, W, hl=False):
-    """White (or yellow) word with navy outline, baseline-aligned so words don't jump."""
-    key = (text, W, hl)
+    """Crisp uppercase bold word with deep outline + soft shadow, baseline-aligned like ref2."""
+    txt = str(text or "").strip().upper()
+    key = (txt, W, hl)
     if key in _cap_cache:
         return _cap_cache[key]
-    size = int(0.088 * W)
+    size = int(0.086 * W)
     while True:
         font = load_font(size, 800)
-        sw = max(2, int(size * 0.14))
-        tw = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(text, font=font)
+        sw = max(2, int(size * 0.12))
+        tw = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(txt, font=font)
         if tw + 2 * sw <= 0.92 * W or size < 12:
             break
         size -= 2
     asc, desc = font.getmetrics()
-    pad = sw + 4
+    pad = sw + 5
     img = Image.new("RGBA", (int(tw) + 2 * pad, asc + desc + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # soft drop shadow
-    d.text((pad + sw * 0.4, pad + asc + sw * 0.7), text, font=font, anchor="ls", fill=(0, 0, 0, 110),
-           stroke_width=sw, stroke_fill=(0, 0, 0, 110))
-    d.text((pad, pad + asc), text, font=font, anchor="ls", fill=YELLOW if hl else WHITE,
-           stroke_width=sw, stroke_fill=NAVY)
+    d.text((pad + sw * 0.35, pad + asc + sw * 0.55), txt, font=font, anchor="ls", fill=(0, 0, 0, 125),
+           stroke_width=sw, stroke_fill=(0, 0, 0, 125))
+    d.text((pad, pad + asc), txt, font=font, anchor="ls", fill=(255, 208, 48) if hl else WHITE,
+           stroke_width=sw, stroke_fill=(14, 16, 30))
     _cap_cache[key] = img
     return img
 
@@ -176,12 +176,12 @@ def chip_image(text, W, small=False):
     import math
     s = W / 480.0
     m = chip_layout_metrics(text, W, small=small)
-    sh = int(4 * s)
+    sh = max(2, int(2.5 * s))
     w, h = m["box_w"], m["box_h"]
     img = Image.new("RGBA", (w + sh + 4, h + sh + 4), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([sh, sh, sh + w, sh + h], radius=int(5 * s), fill=(20, 14, 12, 190))
-    d.rounded_rectangle([0, 0, w, h], radius=int(5 * s), fill=CREAM, outline=DARK, width=max(2, int(2.5 * s)))
+    d.rounded_rectangle([sh, sh, sh + w, sh + h], radius=int(7 * s), fill=(14, 14, 22, 145))
+    d.rounded_rectangle([0, 0, w, h], radius=int(7 * s), fill=CREAM, outline=DARK, width=max(2, int(2.0 * s)))
     font = m["font"]
     y_cur = m["pad_y"] + m["asc"]
     for ln in m["lines"]:

@@ -9,6 +9,7 @@ Pipeline:
 5. Parallel Blender Render -> 1080x1920 Overlay Encode -> out/Hasil_Video/ + QA.
 """
 import concurrent.futures
+import glob
 import json
 import os
 import re
@@ -86,12 +87,13 @@ class DioramaAgent:
         api_key = self.env.get("GEMINI_API_KEY", "")
         if not api_key:
             return None
-        candidates = getattr(self, "_working_text_models", None) or [
-            "gemini-3.8-flash",
-            "gemini-flash-latest",
+        default_models = [
+            "gemini-4-hydrogen",
             "gemini-3-flash-preview",
-            "gemini-3.6-flash",
+            "gemini-3.1-flash-lite-preview",
+            "gemini-flash-lite-latest",
         ]
+        candidates = default_models
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
@@ -114,10 +116,12 @@ class DioramaAgent:
                             parsed = json.loads(m.group(0))
                         self._working_text_models = [model]
                         return parsed
-                    if r.status_code in (429, 500, 503) and attempt == 0:
-                        time.sleep(1.5)
-                        continue
-                    if r.status_code in (400, 404):
+                    if r.status_code in (400, 404, 429):
+                        break
+                    if r.status_code in (500, 503):
+                        if attempt == 0 and len(candidates) <= 2:
+                            time.sleep(0.8)
+                            continue
                         break
                 except Exception:
                     if attempt == 0:
@@ -125,17 +129,64 @@ class DioramaAgent:
                     break
         return None
 
+    @staticmethod
+    def _has_kw(text: str, words) -> bool:
+        pat = r"\b(?:" + "|".join(re.escape(w) for w in words) + r")\b"
+        return bool(re.search(pat, (text or "").lower()))
+
+    @classmethod
+    def _classify_topic(cls, title: str) -> dict:
+        tl = (title or "").lower()
+        is_naval = cls._has_kw(tl, ("kapal induk", "ketapel elektromagnet", "emals", "fujian", "catapult", "carrier"))
+        is_moon = cls._has_kw(tl, ("bulan", "moon", "librasi", "libration", "pasang surut", "tidal locking", "sisi jauh")) and not is_naval
+        is_iss = cls._has_kw(tl, ("iss", "stasiun luar angkasa", "higiene", "mandi", "kapsul", "spacewalk")) and not is_moon
+        is_blackhole = cls._has_kw(tl, ("lubang hitam", "black hole", "blackhole", "horizon peristiwa", "event horizon", "spaghettification", "singularitas"))
+        is_space = is_moon or is_iss or is_blackhole or cls._has_kw(tl, ("astronot", "space", "roket", "orbit", "apollo", "voyager", "planet", "antariksa", "bintang", "galaksi", "supernova", "nebula", "kosmos", "tata surya", "lubang cacing", "wormhole", "gravitasi"))
+        is_av = cls._has_kw(tl, ("pesawat", "roda pendarat", "ban pesawat", "landing gear", "sayap pesawat", "kokpit", "jet tempur", "pesawat jet", "aviasi", "avtur", "turbin", "turbofan", "pilot", "boeing", "airbus", "penerbangan", "bandara")) and not is_naval and not is_space
+        is_mc = cls._has_kw(tl, ("atc", "menara kontrol", "kendali misi", "mission control", "apollo 13"))
+        is_engine = cls._has_kw(tl, ("turbin", "turbine", "turbofan", "mesin pesawat", "mesin jet"))
+        arch = "EMALS_TRACK" if is_naval else ("BLACK_HOLE" if is_blackhole else ("TURBINE_ENGINE" if is_engine else "SCIENCE_PRISM"))
+        if cls._has_kw(tl, ("es", "kristal", "salju", "beku", "crystal", "ice")) and not is_av and not is_naval and not is_space:
+            arch = "ICE_CRYSTAL"
+        elif cls._has_kw(tl, ("kapal selam", "selam", "bawah laut", "submarine")) and not is_naval:
+            arch = "SUBMARINE"
+        elif cls._has_kw(tl, ("gunung", "gunung berapi", "lava", "vulkan", "vulkanik", "magma", "meletus")):
+            arch = "VOLCANO"
+        elif cls._has_kw(tl, ("nuklir", "reaktor", "fisi", "fusi")):
+            arch = "REACTOR_CORE"
+        elif cls._has_kw(tl, ("baterai", "aki", "litium", "mobil listrik")) and not is_naval:
+            arch = "BATTERY_CELL"
+        elif cls._has_kw(tl, ("roket", "rocket", "peluncuran")):
+            arch = "ROCKET_BOOSTER"
+        return {"is_naval": is_naval, "is_moon": is_moon, "is_iss": is_iss, "is_blackhole": is_blackhole, "is_space": is_space, "is_av": is_av, "is_mc": is_mc, "is_engine": is_engine, "arch": arch}
+
     # -------------------------------------------------------------------------
     # FASE 1: RISET FAKTA MULTI-SUMBER (ANTI FAKTA BOHONG)
     # -------------------------------------------------------------------------
     def research(self, title: str, details: str = "") -> dict:
         """Multi-source Wikipedia ID/EN research with strict topical relevance filter (zero off-topic hallucinations)."""
         clean_title = re.sub(r"[^\w\s-]", " ", title).strip()
-        stop = {"kenapa", "gimana", "mengapa", "bagaimana", "apakah", "rahasia", "fakta", "sejarah", "tentang", "cara", "dari", "nol", "dalam", "sedetik"}
+        stop = {
+            "kenapa", "gimana", "mengapa", "bagaimana", "apakah", "rahasia", "fakta", "sejarah", "tentang",
+            "cara", "dari", "nol", "dalam", "sedetik", "yang", "terjadi", "jika", "kita", "kami", "aku",
+            "kamu", "mereka", "jatuh", "tidak", "bukan", "bisa", "dapat", "akan", "sudah", "saat", "ketika",
+            "melihat", "terlihat", "membuat", "bila", "kalau", "hari", "malam", "siang", "pagi", "sore",
+            "apa", "mengenai", "punya", "memiliki", "selalu", "ada", "atau", "dan", "detail",
+        }
         kw = [w for w in clean_title.split() if len(w) > 2 and w.lower() not in stop]
+        if details:
+            det_clean = re.sub(r"[^\w\s-]", " ", details).split()
+            for w in det_clean:
+                if len(w) > 3 and w.lower() not in stop and w not in kw:
+                    kw.append(w)
+                    if len(kw) >= 8:
+                        break
         tl = title.lower()
-        is_aviation = any(k in tl for k in ("pesawat", "roda", "ban", "pendarat", "landing", "sayap", "kokpit", "jet", "aviasi", "terbang", "turbin", "pilot"))
-        is_space = any(k in tl for k in ("astronot", "space", "roket", "orbit", "bulan", "iss", "apollo", "kapsul", "planet", "antariksa", "stasiun"))
+        tc = self._classify_topic(title)
+        is_aviation = tc["is_av"]
+        is_space = tc["is_space"]
+        is_iss = tc["is_iss"]
+        is_blackhole = tc["is_blackhole"]
 
         queries_id, queries_en = [], []
         if self.env.get("GEMINI_API_KEY"):
@@ -145,7 +196,7 @@ class DioramaAgent:
                     f'{(" dengan fokus: " + details) if details else ""}. '
                     f'Contoh: untuk ban/roda pesawat gunakan ["Roda pendarat", "Ban pesawat"] dan ["Landing gear", "Aircraft tire"]. '
                     f'Kembalikan JSON object: {{"id": ["istilah_id_1", "istilah_id_2"], "en": ["exact_english_term_1", "exact_english_term_2"]}}',
-                    timeout=12,
+                    timeout=22,
                 )
                 if isinstance(q_res, dict):
                     queries_id.extend([str(q) for q in q_res.get("id", [])[:3] if q])
@@ -154,13 +205,19 @@ class DioramaAgent:
                 pass
 
         if is_aviation:
-            if any(k in tl for k in ("bahan bakar", "avtur", "bensin", "fuel", "buang", "jettison")):
+            if self._has_kw(tl, ("bahan bakar", "avtur", "bensin", "fuel", "buang", "membuang", "pembuangan", "jettison")):
                 queries_id = ["Avtur", "Pembuangan bahan bakar pesawat", "Pesawat terbang"] + queries_id
                 queries_en = ["Fuel dumping", "Aviation fuel"] + queries_en
             else:
                 queries_en += ["Aircraft tire", "Landing gear", "Aircraft"]
                 queries_id += ["Roda pendarat", "Pesawat terbang"]
-        elif is_space:
+        elif is_blackhole:
+            queries_id = ["Lubang hitam", "Horizon peristiwa"] + queries_id
+            queries_en = ["Black hole", "Spaghettification", "Event horizon"] + queries_en
+        elif self._has_kw(tl, ("bintang", "matahari", "rayleigh", "atmosfer", "gerhana")):
+            queries_id = ["Bintang", "Hamburan Rayleigh", "Atmosfer Bumi"] + queries_id
+            queries_en = ["Rayleigh scattering", "Star", "Daytime sky"] + queries_en
+        elif is_iss:
             queries_en += ["Spacecraft", "International Space Station"]
             queries_id += ["Stasiun Luar Angkasa Internasional", "Antariksa"]
         if kw:
@@ -172,18 +229,35 @@ class DioramaAgent:
         sp_core = {"orbit", "space", "astronot", "astronaut", "roket", "rocket", "antariksa", "stasiun", "station", "apollo", "voyager", "kapsul", "spacecraft"}
         if is_aviation:
             anchor_tokens |= av_core
-        elif is_space:
+        elif is_iss:
             anchor_tokens |= sp_core
 
+        bad_fiction = (
+            "film drama", "film indonesia", "disutradarai oleh", "dibintangi oleh", "tayang perdana",
+            "sinetron", "serial televisi", "album studio", "novel karya", "(otomotif)", "(mobil)",
+            "(film)", "(novel)", "(musik)", "(sepak bola)", "(permainan)", "(anime)", "(manga)",
+        )
+        bad_disaster = ("daftar kecelakaan", "daftar insiden", "korban tewas", "tewas dalam kecelakaan")
+        wants_fiction = self._has_kw(tl, ("film", "sinetron", "novel", "lagu", "album", "bioskop", "otomotif", "mobil"))
+        wants_disaster = self._has_kw(tl, ("kecelakaan", "insiden", "tragedi", "jatuh", "crash"))
+
         def _is_relevant(ptitle: str, extract: str) -> bool:
-            hay = (ptitle + " " + extract[:700]).lower()
-            if is_aviation and not any(tok in hay for tok in av_core):
+            hay = (ptitle + " " + extract[:900]).lower()
+            pt_low = ptitle.lower()
+            if not wants_fiction and any(bf in hay for bf in bad_fiction):
                 return False
-            if is_space and not any(tok in hay for tok in sp_core):
+            if not wants_disaster and (any(bd in pt_low for bd in bad_disaster) or "daftar kecelakaan" in hay):
+                return False
+            if is_aviation and not self._has_kw(hay, av_core):
+                return False
+            if is_iss and not self._has_kw(hay, sp_core):
                 return False
             if not anchor_tokens:
                 return True
-            return any(tok in hay for tok in anchor_tokens)
+            if len(anchor_tokens) >= 2 and not is_aviation and not is_iss:
+                hits = sum(1 for tok in anchor_tokens if self._has_kw(hay, (tok,)))
+                return hits >= 2 or self._has_kw(pt_low, anchor_tokens)
+            return self._has_kw(hay, anchor_tokens)
 
         headers = {"User-Agent": "DioramaExplainerStudio/3.0 (local-research-agent)"}
         sources = []
@@ -227,8 +301,118 @@ class DioramaAgent:
                 except Exception:
                     continue
 
-        # Translate English Wikipedia extracts into Indonesian upfront so downstream narration never leaks English
-        en_sources = [s for s in sources if s["title"].startswith("[EN]") and self._is_english_text(s["summary"])]
+        # Multi-Source Academic & Official Research (Tier 1: OpenAlex Peer-Reviewed, arXiv, NASA Archive)
+        en_query = (queries_en[0] if queries_en else (" ".join(kw[:4]) or clean_title)).strip()
+        if en_query:
+            # 1) OpenAlex Peer-Reviewed Papers (DOI + Abstract, 100% free)
+            try:
+                oa_url = f"https://api.openalex.org/works?search={urllib.parse.quote(en_query)}&per-page=4"
+                oa_r = requests.get(oa_url, headers=headers, timeout=8)
+                if oa_r.status_code == 200:
+                    oa_added = 0
+                    for w in oa_r.json().get("results", []):
+                        if oa_added >= 2:
+                            break
+                        inv = w.get("abstract_inverted_index")
+                        if not isinstance(inv, dict) or not inv:
+                            continue
+                        abst = " ".join(word for _, word in sorted((pos, word) for word, poses in inv.items() for pos in poses)).strip()
+                        w_title = (w.get("title") or "").strip()
+                        w_url = w.get("doi") or w.get("id") or ""
+                        if w_title and len(abst) >= 120 and w_url and w_url not in seen_urls:
+                            seen_urls.add(w_url)
+                            sources.append({
+                                "title": f"[OPENALEX] {w_title}",
+                                "url": w_url,
+                                "summary": abst[:1800],
+                                "raw_summary": abst[:1800],
+                                "verified": True,
+                            })
+                            oa_added += 1
+            except Exception:
+                pass
+
+            # 2) arXiv Scientific Preprints (Physics / Astronomy / Aerospace / Engineering)
+            try:
+                import xml.etree.ElementTree as ET
+                ax_url = f"https://export.arxiv.org/api/query?search_query=all:{urllib.parse.quote(en_query)}&max_results=3"
+                ax_r = requests.get(ax_url, headers=headers, timeout=8)
+                if ax_r.status_code == 200 and "<entry>" in ax_r.text:
+                    root = ET.fromstring(ax_r.text)
+                    ns = {"a": "http://www.w3.org/2005/Atom"}
+                    ax_added = 0
+                    for ent in root.findall("a:entry", ns):
+                        if ax_added >= 2:
+                            break
+                        et_el = ent.find("a:title", ns)
+                        es_el = ent.find("a:summary", ns)
+                        eu_el = ent.find("a:id", ns)
+                        e_title = re.sub(r"\s+", " ", (et_el.text or "")).strip() if et_el is not None else ""
+                        e_sum = re.sub(r"\s+", " ", (es_el.text or "")).strip() if es_el is not None else ""
+                        e_url = (eu_el.text or "").strip() if eu_el is not None else ""
+                        if e_title and len(e_sum) >= 120 and e_url and e_url not in seen_urls:
+                            seen_urls.add(e_url)
+                            sources.append({
+                                "title": f"[ARXIV] {e_title}",
+                                "url": e_url,
+                                "summary": e_sum[:1800],
+                                "raw_summary": e_sum[:1800],
+                                "verified": True,
+                            })
+                            ax_added += 1
+            except Exception:
+                pass
+
+            # 3) NASA Official Media/Knowledge Archive (Tier 1 for Space & Aviation)
+            if is_space or is_aviation:
+                try:
+                    na_url = f"https://images-api.nasa.gov/search?q={urllib.parse.quote(en_query)}&media_type=image&page_size=4"
+                    na_r = requests.get(na_url, headers=headers, timeout=8)
+                    if na_r.status_code == 200:
+                        na_added = 0
+                        for it in na_r.json().get("collection", {}).get("items", []):
+                            if na_added >= 2:
+                                break
+                            d0 = (it.get("data") or [{}])[0]
+                            n_title = (d0.get("title") or "").strip()
+                            n_desc = re.sub(r"<[^>]+>", " ", (d0.get("description") or "")).strip()
+                            n_id = (d0.get("nasa_id") or "").strip()
+                            n_url = f"https://images.nasa.gov/details/{n_id}" if n_id else ""
+                            if n_title and len(n_desc) >= 100 and n_url and n_url not in seen_urls:
+                                seen_urls.add(n_url)
+                                sources.append({
+                                    "title": f"[NASA] {n_title}",
+                                    "url": n_url,
+                                    "summary": n_desc[:1500],
+                                    "raw_summary": n_desc[:1500],
+                                    "verified": True,
+                                })
+                                na_added += 1
+                except Exception:
+                    pass
+
+        # AI Relevance Gate: prune any stray off-domain articles across all sources (OpenAlex/arXiv/NASA/Wikipedia)
+        if len(sources) > 1 and self.env.get("GEMINI_API_KEY"):
+            try:
+                cand_brief = [{"i": idx, "title": s["title"], "snippet": s["summary"][:280]} for idx, s in enumerate(sources)]
+                rel_res = self._gemini_json(
+                    f'Pilih indeks sumber (maksimal 5) yang BENAR-BENAR relevan secara ilmiah untuk topik "{title}"'
+                    f'{(" (" + details + ")") if details else ""}. '
+                    f'Utamakan jurnal/sumber resmi ([OPENALEX], [ARXIV], [NASA]) yang relevan bersama Wikipedia terkait; '
+                    f'buang artikel otomotif/mobil, film/hiburan, atau sumber yang melenceng.\n'
+                    f'Kandidat: {json.dumps(cand_brief, ensure_ascii=False)}\n'
+                    f'Kembalikan JSON: {{"keep": [0, ...]}}',
+                    timeout=22,
+                )
+                if isinstance(rel_res, dict) and isinstance(rel_res.get("keep"), list):
+                    kept = [sources[int(k)] for k in rel_res["keep"] if isinstance(k, int) and 0 <= k < len(sources)]
+                    if kept:
+                        sources = kept
+            except Exception:
+                pass
+
+        # Translate English extracts (OpenAlex / arXiv / NASA / EN Wikipedia) into Indonesian upfront so downstream narration never leaks English
+        en_sources = [s for s in sources if not s["title"].startswith("[ID]") and self._is_english_text(s["summary"])]
         if en_sources and self.env.get("GEMINI_API_KEY"):
             try:
                 tr_in = {str(idx): s["summary"][:2000] for idx, s in enumerate(en_sources)}
@@ -237,7 +421,7 @@ class DioramaAgent:
                     f"PERTAHANKAN seluruh angka, satuan, tanggal, dan nama tokoh/wahana persis aslinya tanpa mengubah fakta.\n"
                     f"Input JSON: {json.dumps(tr_in, ensure_ascii=False)}\n"
                     f'Kembalikan JSON object mapping index string -> terjemahan Bahasa Indonesia, misal {{"0": "..."}}.',
-                    timeout=30,
+                    timeout=45,
                 )
                 if isinstance(tr_res, dict):
                     for idx, src in enumerate(en_sources):
@@ -315,7 +499,7 @@ ATURAN KERAS ANTI-BOHONG & BAHASA:
    - Topik BULAN / ORBIT / GERHANA / ASTRONOMI BUMI-BULAN: WAJIB gunakan `MOON`, `EARTH_MOON_SYSTEM`, `EARTH`, `STARFIELD` (DILARANG memakai `ISS_HYGIENE_BAY`, `SPACE_STATION`, `MISSION_CONTROL`).
    - Topik KAPAL INDUK / KETAPEL ELEKTROMAGNETIK / ANGKATAN LAUT: gunakan `CARRIER_DECK` (`"kwargs":{{"mode":"deck"}}` atau `"mode":"console"`), `PROCEDURAL_PROP` (`"kwargs":{{"archetype":"EMALS_TRACK"}}`), dan `MISSION_CONTROL`.
    - Topik STASIUN ISS / KAPSUL ASTRONOT: gunakan `SPACE_STATION`, `CAPSULE`, `ISS_HYGIENE_BAY`, `EARTH`, `STARFIELD` HANYA jika topiknya memang membahas ISS/kapsul/stasiun antariksa.
-   - Topik SAINS/TEKNIK/UMUM LAIN (atau objek khusus yang belum ada di registry): WAJIB pakai `PROCEDURAL_PROP` dengan `archetype` yang tepat (`TURBINE_ENGINE|SUBMARINE|VOLCANO|ROCKET_BOOSTER|REACTOR_CORE|BATTERY_CELL|EMALS_TRACK`) ATAU rakit model prosedural spesifik konteks lewat custom `"parts":[{{"shape":"cylinder|cube|sphere|cone|torus","pos":[x,y,z],"rot":[rx,ry,rz],"scale":[sx,sy,sz],"token":"livery_gold|metal_hull|emissive_cyan|emissive_warm|aircraft_white|livery_red","anim":"spin|pulse"}}]` (maks 12 parts). JANGAN PERNAH memakai `MISSION_CONTROL` atau `ISS_HYGIENE_BAY` sebagai pelarian!
+   - Topik SAINS/TEKNIK/UMUM LAIN (atau objek khusus yang belum ada di registry): WAJIB pakai `PROCEDURAL_PROP` dengan `archetype` yang tepat (`TURBINE_ENGINE|SUBMARINE|VOLCANO|ROCKET_BOOSTER|REACTOR_CORE|BATTERY_CELL|EMALS_TRACK|ICE_CRYSTAL|SCIENCE_PRISM`) ATAU rakit model prosedural spesifik konteks yang **DETAIL (8–12 parts)** lewat custom `"parts":[{{"shape":"cylinder|cube|sphere|cone|torus","pos":[x,y,z],"rot":[rx,ry,rz],"scale":[sx,sy,sz],"token":"livery_gold|metal_hull|emissive_cyan|emissive_warm|aircraft_white|livery_red","anim":"spin|pulse"}}]` — **WAJIB sertakan konteks dudukan/induk fisiknya** (misal komponen mesin menempel di sayap/rangka, katup menempel di pipa, bukan benda telanjang melayang atau berdiri sendirian tanpa konteks). JANGAN PERNAH memakai `MISSION_CONTROL` atau `ISS_HYGIENE_BAY` sebagai pelarian!
    - Boleh tambahkan `"infographics": [{{"type":"flow_arrow","start":[x0,y0,z0],"end":[x1,y1,z1],"token":"livery_gold"}}]` untuk panah aliran udara/gaya/tekanan 3D!
    - Set darat/hangar (`RUNWAY`, `HANGAR_BAY`, `MISSION_CONTROL`) letakkan pada pos [0,0,0]. Jangan ulangi aset hero yang sama >2 shot berturut-turut!
 8. "actors": pilih role dari {roles_list} (aviasi: `CAPTAIN`, `COPILOT`, `MECHANIC`, `GROUND_CREW`, `ATC`; antariksa: `ASTRONAUT`, `ASTRONAUT_IVA`, `CONTROLLER`; topik umum: `MECHANIC`, `CAPTAIN`, `PASSENGER_A`), action dari ["idle","float","talk","operate","point","react","walk","run"], opsional `"beat_action":"react|point"`, minimal 75% shot memiliki actor!
@@ -330,19 +514,21 @@ Kembalikan JSON object valid dengan struktur:
   "shots": [ ... ]
 }}"""
             try:
-                cand = self._gemini_json(prompt, timeout=65)
+                cand = self._gemini_json(prompt, timeout=90)
                 if isinstance(cand, dict) and isinstance(cand.get("shots"), list) and len(cand["shots"]) >= 8:
                     sb = cand
             except Exception:
                 sb = None
 
         if sb is None:
-            sb = self._fallback_v3_storyboard(title, research_data.get("facts", []), n_shots, target_duration)
+            fb_facts = ([research_data["details"]] if research_data.get("details") else []) + research_data.get("facts", [])
+            sb = self._fallback_v3_storyboard(title, fb_facts, n_shots, target_duration)
 
-        # Fact-Check Pass + Hard Indonesian Language Gate
+        # Fact-Check Pass + Hard Indonesian Language Gate + Build-First Custom 3D Asset Gate
         sb = self._verify_and_ground_claims(sb, research_data)
         sb = self._sanitize_storyboard_v3(sb, assets_list, roles_list)
         sb = self._ensure_indonesian_storyboard(sb, title)
+        sb = self._build_missing_custom_assets(sb, title, research_data.get("details", ""), log_cb=log_cb, progress_cb=progress_cb)
 
         # Laporkan jika pipeline membuat aset 3D prosedural baru (anti-aset-asal)
         proc_desc = []
@@ -454,6 +640,46 @@ Kembalikan JSON object valid dengan struktur:
                             s["narration"] = fixes[s["id"]]
             except Exception:
                 pass
+        return sb
+
+    def _build_missing_custom_assets(self, sb: dict, title: str, details: str = "", log_cb=None, progress_cb=None) -> dict:
+        """Build-First gate: if a topic has no curated 3D model and falls on generic SCIENCE_PRISM, synthesize a detailed 8-12 part custom 3D model first."""
+        needs_build = []
+        for s in sb.get("shots", []):
+            for a in s.get("assets", []):
+                if a.get("id") == "PROCEDURAL_PROP":
+                    kw = a.get("kwargs") or {}
+                    has_rich_parts = isinstance(kw.get("parts"), list) and len(kw["parts"]) >= 4
+                    if not has_rich_parts and kw.get("archetype") in (None, "", "SCIENCE_PRISM"):
+                        needs_build.append(a)
+        if not needs_build or not self.env.get("GEMINI_API_KEY"):
+            return sb
+
+        if progress_cb:
+            progress_cb(21, f"Merakit aset 3D baru khusus topik '{title}'...")
+        if log_cb:
+            log_cb(f"Aset khusus belum tersedia — sedang membuat aset 3D baru (8–12 parts) untuk topik '{title}'...")
+
+        prompt = (
+            f'Buat 1 model 3D diorama Low-Poly ToonLit yang DETAIL (8-12 parts) khusus untuk topik: "{title}"'
+            f'{(" (" + details + ")") if details else ""}.\n'
+            f'ATURAN WAJIB:\n'
+            f'- Rakit objek utama + dudukan/induk/lingkungan fisiknya (origin z=0 di tanah, tinggi ~1.5-2.8m, jangan benda telanjang melayang).\n'
+            f'- Setiap part: {{"shape":"cylinder|cube|sphere|cone|torus","pos":[x,y,z],"rot":[rx,ry,rz],"scale":[sx,sy,sz],"token":"<token>","anim":"spin|pulse|bob"(opsional)}}.\n'
+            f'- Token warna yang valid: "livery_navy", "livery_gold", "livery_red", "metal_hull", "metal_chrome", "metal_dark", "aircraft_white", "water_blue", "emissive_cyan", "emissive_warm", "emissive_red", "iss_floor_slate", "anchor_warm_brown_6".\n'
+            f'- Jangan pernah membuat mesin turbin pesawat jika topik bukan mesin pesawat.\n'
+            f'Kembalikan JSON object: {{"parts": [...]}}'
+        )
+        try:
+            res = self._gemini_json(prompt, timeout=35)
+            parts = res.get("parts") if isinstance(res, dict) else None
+            if isinstance(parts, list) and len(parts) >= 4:
+                clean_parts = [p for p in parts[:12] if isinstance(p, dict) and p.get("shape")]
+                if len(clean_parts) >= 4:
+                    for a in needs_build:
+                        a["kwargs"] = {"parts": clean_parts}
+        except Exception:
+            pass
         return sb
 
     def _save_new_procedural_assets(self, sb: dict, title: str, log_cb=None) -> dict:
@@ -603,30 +829,18 @@ Kembalikan JSON object valid dengan struktur:
                         a["kwargs"] = dict(shot_kw)
                     norm_assets.append(a)
             valid_assets = norm_assets
+            tc = self._classify_topic(sb.get("title") or "")
             tl = (sb.get("title") or "").lower()
-            is_naval = any(k in tl for k in ("induk", "ketapel", "emals", "fujian", "elektromagnet", "catapult", "carrier"))
-            is_moon = any(k in tl for k in ("bulan", "moon", "librasi", "libration", "pasang surut", "tidal locking", "sisi jauh")) and not is_naval
-            is_av = any(k in tl for k in ("pesawat", "roda", "ban", "pendarat", "landing", "sayap", "kokpit", "jet", "aviasi", "avtur", "udara")) and not is_naval
-            is_sp = any(k in tl for k in ("astronot", "space", "roket", "orbit", "bulan", "iss", "apollo", "voyager", "kapsul", "antariksa", "stasiun"))
-            is_engine = any(k in tl for k in ("turbin", "turbine", "turbofan", "mesin pesawat", "mesin jet"))
-            topic_arch = "EMALS_TRACK" if is_naval else ("TURBINE_ENGINE" if is_engine else "SCIENCE_PRISM")
-            if re.search(r"\b(es|kristal|salju|beku|crystal|ice)\b", tl) and not is_av and not is_naval:
-                topic_arch = "ICE_CRYSTAL"
-            elif any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
-                topic_arch = "SUBMARINE"
-            elif any(k in tl for k in ("gunung", "berapi", "lava", "vulkan", "meletus")):
-                topic_arch = "VOLCANO"
-            elif any(k in tl for k in ("nuklir", "reaktor", "atom")):
-                topic_arch = "REACTOR_CORE"
-            elif any(k in tl for k in ("baterai", "listrik", "mobil")) and not is_naval:
-                topic_arch = "BATTERY_CELL"
-            elif "roket" in tl:
-                topic_arch = "ROCKET_BOOSTER"
+            is_naval = tc["is_naval"]
+            is_moon = tc["is_moon"]
+            is_av = tc["is_av"]
+            is_sp = tc["is_space"]
+            is_iss = tc["is_iss"]
+            is_mc = tc["is_mc"]
+            topic_arch = tc["arch"]
 
             nar_low = s.get("narration", "").lower()
-            is_iss = any(k in tl for k in ("iss", "stasiun luar angkasa", "higiene", "mandi", "kapsul", "spacewalk"))
-            is_mc = any(k in tl for k in ("atc", "menara kontrol", "kendali misi", "mission control", "apollo 13"))
-            av_allowed = is_av or any(k in nar_low for k in ("pesawat", "penerbangan", "bandara"))
+            av_allowed = is_av
             if not av_allowed and not is_naval:
                 norm_assets = [a for a in norm_assets if a["id"] not in ("AIRLINER", "RUNWAY", "LANDING_GEAR", "AIRCRAFT_TIRE", "NITROGEN_CART", "HANGAR_BAY")]
             if is_naval:
@@ -642,11 +856,37 @@ Kembalikan JSON object valid dengan struktur:
             if any(a["id"] in ("AIRLINER", "PROCEDURAL_PROP") for a in norm_assets):
                 norm_assets = [a for a in norm_assets if a["id"] != "HANGAR_BAY"]
             for a in norm_assets:
+                if isinstance(a.get("kwargs"), dict):
+                    a["kwargs"] = {k: v for k, v in a["kwargs"].items() if k not in ("name", "location", "rotation", "scale", "pos", "rot")}
+                if a["id"] == "STARFIELD":
+                    a["pos"] = [0, 44, 6]
+                    a["scale"] = 2.4
+                if a["id"] == "EARTH":
+                    ep = list(a.get("pos") or [0, 54.0, -10.0])
+                    if ep[1] < 25:
+                        a["pos"] = [0.0, 54.0, -10.0]
                 if a["id"] == "PROCEDURAL_PROP":
                     kw_a = dict(a.get("kwargs") or {})
-                    has_parts = isinstance(kw_a.get("parts"), list) and len(kw_a["parts"]) > 0
-                    if not has_parts and (not kw_a.get("archetype") or (not is_av and not is_sp)):
-                        kw_a["archetype"] = kw_a.get("archetype") if kw_a.get("archetype") in ("SUBMARINE", "VOLCANO", "BATTERY_CELL", "REACTOR_CORE", "ROCKET_BOOSTER", "TURBINE_ENGINE", "EMALS_TRACK", "ICE_CRYSTAL", "SCIENCE_PRISM") else topic_arch
+                    raw_parts = kw_a.get("parts")
+                    has_parts = isinstance(raw_parts, list) and len(raw_parts) >= 4
+                    if not has_parts:
+                        kw_a.pop("parts", None)
+                    allowed_arch = {"SUBMARINE", "VOLCANO", "BATTERY_CELL", "REACTOR_CORE", "ROCKET_BOOSTER", "TURBINE_ENGINE", "EMALS_TRACK", "ICE_CRYSTAL", "SCIENCE_PRISM", "BLACK_HOLE"}
+                    cand_arch = str(kw_a.get("archetype") or "").upper()
+                    # Domain compatibility guard: never let TURBINE_ENGINE leak onto Rocket/Space/Science shots!
+                    domain_bad = (
+                        (cand_arch == "TURBINE_ENGINE" and not (is_av or tc["is_engine"]))
+                        or (cand_arch == "EMALS_TRACK" and not is_naval)
+                        or (cand_arch == "BLACK_HOLE" and not tc["is_blackhole"])
+                        or (cand_arch == "ROCKET_BOOSTER" and not self._has_kw(tl, ("roket", "rocket", "peluncuran", "khatulistiwa")))
+                        or (cand_arch == "SUBMARINE" and not self._has_kw(tl, ("selam", "laut", "kapal", "submarine")))
+                        or (cand_arch == "VOLCANO" and not self._has_kw(tl, ("gunung", "lava", "vulkan", "magma", "meletus")))
+                    )
+                    if not has_parts:
+                        if cand_arch not in allowed_arch or domain_bad:
+                            kw_a["archetype"] = topic_arch
+                        else:
+                            kw_a["archetype"] = cand_arch
                     a["kwargs"] = kw_a
                     a["pos"] = [0, 0, 0]
 
@@ -659,14 +899,22 @@ Kembalikan JSON object valid dengan struktur:
                 elif is_av:
                     valid_assets = [{"id": "AIRCRAFT_TIRE", "pos": [0, 0, 0], "scale": 1.15}]
                 elif is_sp:
-                    valid_assets = [{"id": "EARTH", "pos": [-10, 46, -10], "scale": 2.2}, {"id": "STARFIELD", "pos": [0, 30, 5], "scale": 2.0}]
+                    if topic_arch == "BLACK_HOLE":
+                        valid_assets = [{"id": "PROCEDURAL_PROP", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": "BLACK_HOLE"}}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
+                    elif topic_arch == "ROCKET_BOOSTER":
+                        valid_assets = [{"id": "PROCEDURAL_PROP", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": "ROCKET_BOOSTER"}}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
+                    else:
+                        valid_assets = [{"id": "EARTH", "pos": [-10, 46, -10], "scale": 2.2}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
                 else:
                     valid_assets = [{"id": "PROCEDURAL_PROP", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": topic_arch}}]
 
-            # Outdoor sets look far better under crisp sky/dusk light; console interior stays interior
+            # Outdoor sets look far better under crisp sky/dusk light; space scenes stay space; console interior stays interior
             is_console_mode = any(a["id"] == "CARRIER_DECK" and (a.get("kwargs") or {}).get("mode") == "console" for a in valid_assets)
+            has_space_hero = any(a["id"] in ("EARTH", "MOON", "EARTH_MOON_SYSTEM", "SPACE_STATION", "CAPSULE", "STARFIELD") for a in valid_assets) and not any((a.get("kwargs") or {}).get("archetype") == "ROCKET_BOOSTER" for a in valid_assets)
             if is_console_mode:
                 s["palette"] = "interior"
+            elif has_space_hero:
+                s["palette"] = "space"
             elif (any(a["id"] in ("AIRLINER", "RUNWAY", "CARRIER_DECK") for a in valid_assets) or (any(a["id"] == "PROCEDURAL_PROP" for a in valid_assets) and not any(a["id"] in ("HANGAR_BAY", "MISSION_CONTROL", "ISS_HYGIENE_BAY") for a in valid_assets))) and s["palette"] == "interior":
                 s["palette"] = "day" if i % 2 == 1 else "dusk"
 
@@ -715,16 +963,16 @@ Kembalikan JSON object valid dengan struktur:
                     ([(-1.6, -4.1, 2.25), (-0.9, -3.1, 1.75)], [0.0, 0.6, 1.20]),
                 ),
                 "LANDING_GEAR": (
-                    ([(-2.8, -4.2, 1.85), (-2.0, -3.4, 1.58)], [-0.35, 0.0, 1.10]),
-                    ([(2.8, -4.0, 1.75), (2.0, -3.2, 1.52)], [-0.20, 0.0, 1.10]),
-                    ([(-2.5, -3.8, 1.25), (-1.8, -3.0, 1.25)], [-0.30, 0.0, 1.00]),
-                    ([(2.4, -4.3, 2.25), (1.7, -3.4, 1.75)], [-0.25, 0.0, 1.10]),
+                    ([(-2.6, -5.6, 2.05), (-1.9, -4.7, 1.78)], [-0.48, 0.05, 1.48]),
+                    ([(2.3, -5.5, 2.00), (1.6, -4.6, 1.72)], [-0.45, 0.05, 1.48]),
+                    ([(-2.2, -5.3, 1.65), (-1.5, -4.4, 1.52)], [-0.48, 0.05, 1.42]),
+                    ([(2.1, -5.7, 2.35), (1.4, -4.7, 1.92)], [-0.45, 0.05, 1.52]),
                 ),
                 "AIRCRAFT_TIRE": (
-                    ([(-1.8, -2.6, 1.35), (-1.2, -2.0, 1.15)], [-0.1, 0.1, 0.65]),
-                    ([(1.85, -2.5, 1.25), (1.25, -1.95, 1.05)], [0.0, 0.1, 0.62]),
-                    ([(-1.55, -2.35, 0.88), (-1.05, -1.85, 0.95)], [0.0, 0.05, 0.58]),
-                    ([(1.6, -2.6, 1.75), (1.05, -2.05, 1.35)], [0.0, 0.1, 0.65]),
+                    ([(-1.55, -3.9, 1.44), (-1.10, -3.2, 1.26)], [-0.52, 0.14, 0.85]),
+                    ([(1.45, -3.8, 1.40), (0.95, -3.15, 1.20)], [-0.48, 0.14, 0.84]),
+                    ([(-1.35, -3.65, 1.08), (-0.95, -3.05, 1.08)], [-0.52, 0.12, 0.80]),
+                    ([(1.30, -3.9, 1.70), (0.85, -3.25, 1.38)], [-0.48, 0.14, 0.85]),
                 ),
                 "NITROGEN_CART": (
                     ([(1.6, -2.4, 1.45), (1.1, -1.95, 1.30)], [0.0, 0.2, 0.85]),
@@ -776,8 +1024,8 @@ Kembalikan JSON object valid dengan struktur:
                 "AIRLINER": 8.5,
                 "RUNWAY": 3.2,
                 "HANGAR_BAY": 2.4,
-                "LANDING_GEAR": 2.8,
-                "AIRCRAFT_TIRE": 1.85,
+                "LANDING_GEAR": 4.2,
+                "AIRCRAFT_TIRE": 3.1,
                 "NITROGEN_CART": 1.75,
                 "MISSION_CONTROL": 2.8,
                 "ISS_HYGIENE_BAY": 1.5,
@@ -790,7 +1038,9 @@ Kembalikan JSON object valid dengan struktur:
                 "EARTH_MOON_SYSTEM": 3.8,
             }
             aids = [a["id"] for a in valid_assets]
-            pri = next((x for x in ("EARTH_MOON_SYSTEM", "MOON", "SPACE_STATION", "CAPSULE", "CARRIER_DECK", "AIRLINER", "RUNWAY", "HANGAR_BAY", "MISSION_CONTROL", "ISS_HYGIENE_BAY", "LANDING_GEAR", "AIRCRAFT_TIRE", "NITROGEN_CART", "PROCEDURAL_PROP", "EARTH") if x in aids), None)
+            pri = next((x for x in ("EARTH_MOON_SYSTEM", "MOON", "SPACE_STATION", "CAPSULE", "CARRIER_DECK", "AIRLINER", "LANDING_GEAR", "AIRCRAFT_TIRE", "NITROGEN_CART", "PROCEDURAL_PROP", "MISSION_CONTROL", "ISS_HYGIENE_BAY", "HANGAR_BAY", "RUNWAY", "EARTH") if x in aids), None)
+            if pri is None:
+                pri = next((x for x in aids if x.startswith("CUSTOM_")), None)
             if pri in ("AIRLINER", "PROCEDURAL_PROP", "RUNWAY", "LANDING_GEAR", "CAPSULE", "SPACE_STATION", "CARRIER_DECK"):
                 cam["lens_mm"] = 28 if pri in ("AIRLINER", "PROCEDURAL_PROP", "SPACE_STATION", "CAPSULE", "CARRIER_DECK") else 35
             elif pri == "MISSION_CONTROL" and cam["lens_mm"] > 35:
@@ -879,19 +1129,27 @@ Kembalikan JSON object valid dengan struktur:
 
             # Asset-aware safe actor placement (prevents heads inside airplane wings / props or actors standing in thin air!)
             if pri in ("SPACE_STATION", "CAPSULE", "EARTH"):
-                if actorless_count < max_actorless:
-                    actorless_count += 1
-                    s["actors"] = []
+                if is_iss:
+                    if actorless_count < max_actorless:
+                        actorless_count += 1
+                        s["actors"] = []
+                        continue
+                    prev_actual = shots_all[i - 2]["camera"].get("preset") if i >= 2 else None
+                    iss_preset = next(p for p in ("over_shoulder", "reaction_face", "pan", "wide_high_angle") if p != prev_actual)
+                    prev_preset = iss_preset
+                    s["assets"] = [{"id": "ISS_HYGIENE_BAY", "pos": [0, 0, 0], "scale": 1.0}]
+                    s["palette"] = "interior"
+                    s["camera"] = {"preset": iss_preset, "lens_mm": 35, "dolly": [[0.55, -2.35, 1.55], [0.35, -1.95, 1.48]], "target": [0.0, 0.4, 1.22]}
+                    s["actors"] = [{"role": "ASTRONAUT_IVA", "pos": [0.0, 0.30, 0.16], "rot": 165, "action": "talk"}]
                     continue
-                # Keep >= 70% animated-character quota by placing Astronaut inside ISS_HYGIENE_BAY for extra space shots
-                prev_actual = shots_all[i - 2]["camera"].get("preset") if i >= 2 else None
-                iss_preset = next(p for p in ("over_shoulder", "reaction_face", "pan", "wide_high_angle") if p != prev_actual)
-                prev_preset = iss_preset
-                s["assets"] = [{"id": "ISS_HYGIENE_BAY", "pos": [0, 0, 0], "scale": 1.0}]
-                s["palette"] = "interior"
-                s["camera"] = {"preset": iss_preset, "lens_mm": 35, "dolly": [[0.55, -2.35, 1.55], [0.35, -1.95, 1.48]], "target": [0.0, 0.4, 1.22]}
-                s["actors"] = [{"role": "ASTRONAUT_IVA", "pos": [0.0, 0.30, 0.16], "rot": 165, "action": "talk"}]
-                continue
+                else:
+                    # Non-ISS astronomy/Earth topic: NEVER hijack into ISS_HYGIENE_BAY bathroom!
+                    if actorless_count < max_actorless:
+                        actorless_count += 1
+                        s["actors"] = []
+                    else:
+                        s["actors"] = [{"role": "ASTRONAUT", "pos": [-2.2, 41.0, -10.5], "rot": 155, "action": "float"}]
+                    continue
             air_asset = next((a for a in valid_assets if a["id"] == "AIRLINER"), None)
             is_flying_shot = bool(air_asset and (air_asset.get("kwargs") or {}).get("flying"))
             if is_flying_shot:
@@ -915,7 +1173,15 @@ Kembalikan JSON object valid dengan struktur:
                         a["kwargs"]["dry_dock"] = True
                 if s["palette"] in ("night", "space", "interior"):
                     s["palette"] = "day" if i % 2 == 1 else "dusk"
-            elif pri == "PROCEDURAL_PROP" and s["palette"] in ("night", "space", "interior"):
+            elif pri == "PROCEDURAL_PROP" and any((a.get("kwargs") or {}).get("archetype") == "BLACK_HOLE" for a in valid_assets):
+                s["palette"] = "space"
+                if "STARFIELD" not in aids:
+                    valid_assets.append({"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4})
+                if actorless_count < max_actorless:
+                    actorless_count += 1
+                    s["actors"] = []
+                    continue
+            elif pri == "PROCEDURAL_PROP" and s["palette"] in ("night", "space", "interior") and not is_sp:
                 s["palette"] = "day" if i % 2 == 1 else "dusk"
 
             cam_x0 = (cam.get("dolly") or [[0]])[0][0]
@@ -923,8 +1189,8 @@ Kembalikan JSON object valid dengan struktur:
             SAFE_ACTOR_POS = {
                 "AIRLINER": ([3.0, -4.2, 0.0], 155),
                 "RUNWAY": ([-2.4, -3.2, 0.0], 145),
-                "LANDING_GEAR": ([-1.75, -0.35, 0.0], 135),
-                "AIRCRAFT_TIRE": ([-1.55, -0.30, 0.0], 135),
+                "LANDING_GEAR": ([-1.25, 0.25, 0.0], 150),
+                "AIRCRAFT_TIRE": ([-1.08, 0.32, 0.0], 150),
                 "PROCEDURAL_PROP": prop_actor,
                 "MISSION_CONTROL": ([0.0, -1.25, 0.0], 22),
                 "HANGAR_BAY": ([-0.35, 0.35, 0.0], 155),
@@ -950,12 +1216,24 @@ Kembalikan JSON object valid dengan struktur:
                 inside_plane = (pri == "AIRLINER" and ac_pos and abs(ac_pos[0]) < 4.3 and abs(ac_pos[1]) < 3.6)
                 inside_prop = (pri == "PROCEDURAL_PROP" and ac_pos and abs(ac_pos[0]) < 2.25 and abs(ac_pos[1]) < 2.35)
                 bad_z = ac_pos and ("ISS_HYGIENE_BAY" not in aids and abs(float(ac_pos[2])) > 0.05)
-                force_safe = pri in ("PROCEDURAL_PROP", "MISSION_CONTROL", "ISS_HYGIENE_BAY", "CARRIER_DECK")
-                if not ac_pos or force_safe or inside_plane or inside_prop or bad_z or (pri in ("LANDING_GEAR", "RUNWAY", "HANGAR_BAY") and abs(ac_pos[0] + 0.95) < 0.35):
+                force_safe = pri in ("PROCEDURAL_PROP", "MISSION_CONTROL", "ISS_HYGIENE_BAY", "CARRIER_DECK", "AIRCRAFT_TIRE", "LANDING_GEAR", "NITROGEN_CART") or (pri or "").startswith("CUSTOM_")
+                if not ac_pos or force_safe or inside_plane or inside_prop or bad_z or (pri in ("RUNWAY", "HANGAR_BAY") and abs(ac_pos[0] + 0.95) < 0.35):
                     ac["pos"] = [round(safe_p[0] + idx_ac * 1.1, 2), safe_p[1], round(safe_p[2], 2)]
                     ac["rot"] = safe_rot
                 elif "rot" not in ac:
                     ac["rot"] = safe_rot
+                # Universal collision guard: never allow any actor inside ANY solid hero asset bounding radius
+                CLEARANCE = {"AIRCRAFT_TIRE": 1.05, "LANDING_GEAR": 1.15, "NITROGEN_CART": 1.05, "AIRLINER": 4.4, "PROCEDURAL_PROP": 2.30, "MOON": 1.45, "EARTH_MOON_SYSTEM": 2.20}
+                for a_chk in valid_assets:
+                    clr = CLEARANCE.get(a_chk["id"], 2.20 if a_chk["id"].startswith("CUSTOM_") else 0.0) * float(a_chk.get("scale", 1.0))
+                    if clr > 0:
+                        ap = a_chk.get("pos", [0, 0, 0])
+                        dx = float(ac["pos"][0]) - float(ap[0])
+                        dy = float(ac["pos"][1]) - float(ap[1])
+                        dist = (dx * dx + dy * dy) ** 0.5
+                        if dist < clr:
+                            side_x = -clr if cam_x0 <= float(ap[0]) else clr
+                            ac["pos"] = [round(float(ap[0]) + side_x + idx_ac * 0.8, 2), round(float(ap[1]) - 0.35, 2), round(float(ac["pos"][2]), 2)]
                 if pri == "CARRIER_DECK" and is_console_mode:
                     ac["action"] = "operate"
                 elif pri == "CARRIER_DECK" and any(k in nar_low for k in ("detik", "kecepatan", "waktu", "sekon")):
@@ -990,26 +1268,14 @@ Kembalikan JSON object valid dengan struktur:
                     head = sent.split(",", 1)[0].strip()
                     if 6 <= len(head.split()) <= 16:
                         fact_pool.append(head + ".")
-        is_naval = any(k in title.lower() for k in ("induk", "ketapel", "emals", "fujian", "elektromagnet", "catapult", "carrier"))
-        is_moon = any(k in title.lower() for k in ("bulan", "moon", "librasi", "libration", "pasang surut", "tidal locking", "sisi jauh")) and not is_naval
-        is_iss = any(k in title.lower() for k in ("iss", "stasiun luar angkasa", "higiene", "mandi", "kapsul", "spacewalk")) and not is_moon
-        is_space = any(k in title.lower() for k in ("space", "astronot", "bulan", "roket", "apollo", "iss", "orbit", "planet", "antariksa"))
-        is_av = any(k in title.lower() for k in ("pesawat", "roda", "ban", "pendarat", "landing", "sayap", "kokpit", "jet", "aviasi")) and not is_naval
+        tc = self._classify_topic(title)
+        is_naval = tc["is_naval"]
+        is_moon = tc["is_moon"]
+        is_iss = tc["is_iss"]
+        is_space = tc["is_space"]
+        is_av = tc["is_av"]
         tl = title.lower()
-        is_engine = any(k in tl for k in ("turbin", "turbine", "turbofan", "mesin pesawat", "mesin jet"))
-        arch = "EMALS_TRACK" if is_naval else ("TURBINE_ENGINE" if is_engine else "SCIENCE_PRISM")
-        if re.search(r"\b(es|kristal|salju|beku|crystal|ice)\b", tl) and not is_av and not is_naval:
-            arch = "ICE_CRYSTAL"
-        elif any(k in tl for k in ("selam", "laut", "kapal")) and not is_naval:
-            arch = "SUBMARINE"
-        elif any(k in tl for k in ("gunung", "berapi", "lava", "vulkan")):
-            arch = "VOLCANO"
-        elif any(k in tl for k in ("nuklir", "reaktor", "atom")):
-            arch = "REACTOR_CORE"
-        elif any(k in tl for k in ("baterai", "listrik", "mobil")) and not is_naval:
-            arch = "BATTERY_CELL"
-        elif "roket" in tl:
-            arch = "ROCKET_BOOSTER"
+        arch = tc["arch"]
         naval_pool = [
             "Tanjakan *ski jump* pada kapal induk lama membatasi bobot bahan bakar serta senjata pesawat.",
             "Ketapel *elektromagnetik* meluncurkan jet tempur dengan kendali daya arus searah tegangan menengah.",
@@ -1021,7 +1287,11 @@ Kembalikan JSON object valid dengan struktur:
         shots = []
         for idx in range(n_shots):
             if idx == 0:
-                nar = f"Kenapa fenomena *{title.rstrip('?')}* bisa terjadi secara alami?"
+                t_clean = title.strip()
+                if re.match(r"^(?:kenapa|mengapa|bagaimana|apa|benarkah)\b", t_clean, re.I):
+                    nar = t_clean if t_clean.endswith("?") else t_clean + "?"
+                else:
+                    nar = f"Kenapa fenomena *{t_clean.rstrip('?')}* bisa terjadi secara alami?"
             elif idx == n_shots - 1:
                 nar = "Mekanisme fisika di balik fenomena tersebut menjelaskan semuanya secara *terukur*."
             elif idx - 1 < len(fact_pool):
@@ -1087,10 +1357,16 @@ Kembalikan JSON object valid dengan struktur:
                 palette = "interior"
                 cam = {"preset": presets[idx % len(presets)], "lens_mm": 35, "dolly": [[0.55, -2.35, 1.55], [0.35, -1.95, 1.48]], "target": [0.0, 0.5, 1.25]}
             elif is_space:
-                assets = [{"id": "PROCEDURAL_PROP" if "roket" in tl else "EARTH", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": arch}} if "roket" in tl else {"id": "EARTH", "pos": [0, 2.0, 0], "scale": 0.9}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
-                actors = [{"role": "ASTRONAUT_IVA", "pos": [-1.0, -0.7, 0.0], "rot": 165, "action": "talk"}]
-                palette = "space"
-                cam = {"preset": presets[idx % len(presets)], "lens_mm": 35, "dolly": [[-0.4, -4.8, 1.8], [0.1, -4.1, 1.6]], "target": [0.0, 0.0, 1.2]}
+                if arch == "BLACK_HOLE":
+                    assets = [{"id": "PROCEDURAL_PROP", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": "BLACK_HOLE"}}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
+                    actors = [] if idx % 2 == 0 else [{"role": "ASTRONAUT", "pos": [-2.15, -0.8, 0.0], "rot": 155, "action": "float"}]
+                    palette = "space"
+                    cam = {"preset": presets[idx % len(presets)], "lens_mm": 28, "dolly": [[-4.2, -7.2, 2.3], [-3.1, -5.8, 2.0]], "target": [-0.55 if actors else 0.0, 0.0, 1.38]}
+                else:
+                    assets = [{"id": "PROCEDURAL_PROP" if arch == "ROCKET_BOOSTER" else "EARTH", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": arch}} if arch == "ROCKET_BOOSTER" else {"id": "EARTH", "pos": [0, 2.0, 0], "scale": 0.9}, {"id": "STARFIELD", "pos": [0, 44, 6], "scale": 2.4}]
+                    actors = [{"role": "ASTRONAUT_IVA", "pos": [-1.0, -0.7, 0.0], "rot": 165, "action": "talk"}]
+                    palette = "space"
+                    cam = {"preset": presets[idx % len(presets)], "lens_mm": 35, "dolly": [[-0.4, -4.8, 1.8], [0.1, -4.1, 1.6]], "target": [0.0, 0.0, 1.2]}
             else:
                 assets = [{"id": "PROCEDURAL_PROP", "pos": [0, 0, 0], "scale": 1.0, "kwargs": {"archetype": arch}}]
                 actors = [{"role": "MECHANIC", "pos": [-1.8, -0.4, 0.0], "rot": 145, "action": "point" if idx % 2 == 0 else "talk"}]
@@ -1099,9 +1375,15 @@ Kembalikan JSON object valid dengan struktur:
 
             plain_words = [w.strip(".,;:!?*") for w in nar.split() if len(w.strip(".,;:!?*")) >= 4]
             kw_m = re.findall(r"\*([^*]+)\*", nar)
-            lbl_fb = (" ".join((kw_m[0].split() if kw_m else plain_words[:3])) or f"ADEGAN {idx+1}").strip()[:24].upper()
-            if len(lbl_fb) < 5:
-                lbl_fb = " ".join(plain_words[:3])[:24].upper() or f"ADEGAN {idx+1}"
+            cand_words = (kw_m[0].split() if kw_m else plain_words[:3])
+            lbl_fb = ""
+            for cw in cand_words:
+                nxt = f"{lbl_fb} {cw}".strip() if lbl_fb else cw
+                if len(nxt) <= 24:
+                    lbl_fb = nxt
+                else:
+                    break
+            lbl_fb = (lbl_fb or f"ADEGAN {idx+1}").upper()
             shots.append({
                 "id": f"shot_{idx+1:02d}",
                 "duration": round(target_duration / n_shots, 2),
@@ -1134,7 +1416,9 @@ Kembalikan JSON object valid dengan struktur:
         sheet_png = os.path.join(job_dir, "preview_sheet.png")
         r_cli = os.path.join(ENGINE_DIR, "render_preview_sheet.py")
         s_cli = os.path.join(ENGINE_DIR, "stitch_preview.py")
-        subprocess.run([blender_exe, "-b", "-P", r_cli, "--", sb_path, thumbs_dir], capture_output=True, cwd=HERE)
+        br = subprocess.run([blender_exe, "-b", "--python-exit-code", "1", "-P", r_cli, "--", sb_path, thumbs_dir], capture_output=True, text=True, cwd=HERE)
+        if br.returncode != 0:
+            print("[preview blender error]", (br.stderr or br.stdout)[-400:])
         subprocess.run([self.py_exe, s_cli, sb_path, thumbs_dir, sheet_png], capture_output=True, cwd=HERE)
         return sheet_png if os.path.exists(sheet_png) else ""
 
@@ -1186,21 +1470,29 @@ Kembalikan JSON object valid dengan struktur:
 
         def run_shot(idx: int):
             nonlocal done_count
-            rc = subprocess.run(
-                [blender_exe, "-b", "-P", build_cli, "--", sb_path, frames_dir, render_size, "30", str(idx)],
-                capture_output=True, cwd=HERE
-            ).returncode
+            proc = subprocess.run(
+                [blender_exe, "-b", "--python-exit-code", "1", "-P", build_cli, "--", sb_path, frames_dir, render_size, "30", str(idx)],
+                capture_output=True, text=True, cwd=HERE
+            )
+            shot_pngs = glob.glob(os.path.join(frames_dir, f"shot_{idx:02d}", "*.png"))
+            rc = proc.returncode if shot_pngs else (proc.returncode or 1)
             done_count += 1
             pct = 45 + int(43 * done_count / n_shots)
             if progress_cb:
                 progress_cb(pct, f"Render Blender 3D ({done_count}/{n_shots} shot)")
             if log_cb:
-                log_cb(f"Blender Shot {idx} selesai ({done_count}/{n_shots}, code {rc}).")
+                if rc != 0:
+                    err_tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
+                    log_cb(f"ERROR Blender Shot {idx} (code {rc}, {len(shot_pngs)} frames): {' | '.join(err_tail)}")
+                else:
+                    log_cb(f"Blender Shot {idx} selesai ({done_count}/{n_shots}, {len(shot_pngs)} frame).")
             return rc
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
             codes = list(ex.map(run_shot, range(1, n_shots + 1)))
         if any(codes):
+            if log_cb:
+                log_cb("GAGAL: Ada shot Blender yang error/kosong. Produksi dihentikan agar tidak menghasilkan video hitam.")
             return False
 
         if progress_cb:
@@ -1220,6 +1512,10 @@ Kembalikan JSON object valid dengan struktur:
         qa_json_path = os.path.join(job_dir, "qa.json")
         qa = qa_video.run_qa(out_mp4, sb_path, words_path, out_json=qa_json_path)
         self._write_qa_md(job_dir, qa)
+        if qa.get("color", {}).get("luminance_p95", 0) < 0.08:
+            if log_cb:
+                log_cb("GAGAL QA: Video terdeteksi gelap/kosong (luminance_p95 < 0.08).")
+            return False
 
         # Auto-clean heavy intermediate frame dumps to keep disk clean
         shutil.rmtree(frames_dir, ignore_errors=True)
@@ -1265,8 +1561,8 @@ Kembalikan JSON object valid dengan struktur:
                 res = None
 
         if not res or not res.get("titles"):
-            is_space = any(k in title.lower() for k in ("astronot", "space", "orbit", "iss", "bulan", "roket", "antariksa"))
-            tags = "#LuarAngkasa #Sains #FaktaUnik #Shorts #Edukasi" if is_space else "#Aviasi #Pesawat #Teknik #Shorts #Edukasi"
+            tc_pub = self._classify_topic(title)
+            tags = "#LuarAngkasa #Astronomi #Sains #Shorts #Edukasi" if tc_pub["is_space"] else ("#Aviasi #Pesawat #Teknik #Shorts #Edukasi" if tc_pub["is_av"] else "#Sains #FaktaUnik #Edukasi #Shorts #DoyanBelajar")
             res = {
                 "titles": [
                     title if len(title) <= 65 else title[:62] + "...",

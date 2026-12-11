@@ -1,5 +1,6 @@
 import bpy
 import math
+from mathutils import Vector
 from ..common import token_mat, create_primitive, add_ink_outline
 
 
@@ -51,7 +52,7 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
     # 1. Core Lunar Sphere (triaxial stretch along Y when tidal_bulge=True)
     stretch_y = 1.24 if tidal_bulge else 1.0
     stretch_x = 0.90 if tidal_bulge else 1.0
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.85, segments=22, ring_count=14, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.85, segments=36, ring_count=24, location=(0, 0, 0))
     moon_body = bpy.context.active_object
     moon_body.name = "Moon_Body"
     moon_body.scale = (stretch_x, stretch_y, 0.95 if tidal_bulge else 1.0)
@@ -59,40 +60,46 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
     moon_body.parent = spin_pivot
     bpy.ops.object.shade_smooth()
     moon_body.data.materials.append(m_regolith)
-    add_ink_outline(moon_body, thickness=0.014)
+    add_ink_outline(moon_body, thickness=0.006)
 
-    # 2. Near-Side Dark Maria Patches (-Y side faces Earth / camera when rot=0) -> distinctive "Man in the Moon" silhouette!
+    # 2. Near-Side Dark Maria Patches (-Y side faces Earth / camera when rot=0) — tangent-aligned caps (zero Z-fighting)
     near_maria = [
-        (-0.22, -0.78, 0.24, 0.28, 0.14, 0.26),
-        (0.18, -0.79, 0.20, 0.25, 0.14, 0.24),
-        (-0.08, -0.81, -0.10, 0.22, 0.12, 0.20),
-        (0.28, -0.74, -0.16, 0.18, 0.12, 0.18),
+        (-0.28, -0.76, 0.28, 0.23),
+        (0.26, -0.77, 0.22, 0.21),
+        (-0.16, -0.78, -0.18, 0.17),
+        (0.32, -0.72, -0.22, 0.16),
     ]
-    for idx_m, (mx, my, mz, sx, sy, sz) in enumerate(near_maria):
+    for idx_m, (mx, my, mz, mrad) in enumerate(near_maria):
+        nrm = Vector((mx, my, mz)).normalized()
+        mloc = (nrm.x * 0.775 * stretch_x, nrm.y * 0.775 * stretch_y, nrm.z * 0.775)
+        mrot = tuple(nrm.to_track_quat("Z", "Y").to_euler())
         create_primitive(
             f"Moon_Mare_{idx_m}", "sphere", size=1.0,
-            location=(mx * stretch_x, my * stretch_y, mz),
-            scale=(sx * 2.0, sy * 1.4, sz * 2.0),
+            location=mloc, rotation=mrot,
+            scale=(mrad * 1.9, mrad * 1.9, 0.165),
             parent=moon_body, mat=m_mare,
         )
 
-    # 3. Craters on BOTH Near & Far sides (natural varied sizes & scattered angles, never forming glyphs)
+    # 3. Craters on BOTH Near & Far sides — normal-aligned to hug sphere surface flush!
     crater_locs = [
-        (-0.34, 0.74, 0.24, 0.22, -25.0),
-        (0.32, 0.76, -0.22, 0.16, 28.0),
-        (0.08, 0.80, 0.36, 0.13, 8.0),
-        (-0.56, 0.56, -0.28, 0.15, -45.0),
-        (0.58, 0.52, 0.14, 0.19, 48.0),
-        (0.05, -0.82, -0.40, 0.20, 180.0),
-        (0.54, -0.60, 0.15, 0.16, 138.0),
-        (-0.62, -0.52, -0.05, 0.15, -135.0),
+        (-0.34, 0.74, 0.24, 0.20),
+        (0.32, 0.76, -0.22, 0.15),
+        (0.08, 0.80, 0.36, 0.12),
+        (-0.56, 0.56, -0.28, 0.14),
+        (0.58, 0.52, 0.14, 0.17),
+        (0.08, -0.72, -0.44, 0.15),
+        (0.54, -0.60, 0.15, 0.14),
+        (-0.62, -0.52, -0.05, 0.14),
     ]
-    for ci, (cx, cy, cz, crad, croy) in enumerate(crater_locs):
+    for ci, (cx, cy, cz, crad) in enumerate(crater_locs):
+        nrm = Vector((cx, cy, cz)).normalized()
+        r_seat = 0.842 - crad * 0.06
+        cloc = (nrm.x * r_seat * stretch_x, nrm.y * r_seat * stretch_y, nrm.z * r_seat)
+        crot = tuple(nrm.to_track_quat("Z", "Y").to_euler())
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=crad, minor_radius=crad * 0.20,
-            major_segments=16, minor_segments=6,
-            location=(cx * stretch_x, cy * stretch_y, cz),
-            rotation=(math.radians(90), 0, math.radians(croy)),
+            major_radius=crad, minor_radius=crad * 0.18,
+            major_segments=28, minor_segments=10,
+            location=cloc, rotation=crot,
         )
         cr = bpy.context.active_object
         cr.name = f"Moon_Crater_{ci}"

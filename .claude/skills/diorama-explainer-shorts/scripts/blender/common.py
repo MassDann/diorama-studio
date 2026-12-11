@@ -241,7 +241,7 @@ def get_contact_shadow_mat():
     links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
     return mat
 
-def add_ink_outline(obj, thickness=0.010):
+def add_ink_outline(obj, thickness=0.007):
     """Apply uniform scale-invariant comic ink outline (Story Motion cel-diorama look)."""
     if not obj or obj.type != "MESH" or thickness <= 0.0:
         return
@@ -266,7 +266,7 @@ def add_ink_outline(obj, thickness=0.010):
     mod.use_flip_normals = True
     mod.material_offset = len(obj.data.materials) - 1
 
-def add_head_outline(head_obj, thickness=0.014):
+def add_head_outline(head_obj, thickness=0.009):
     """Apply thin flipped-normal dark outline to character head."""
     add_ink_outline(head_obj, thickness=thickness)
 
@@ -294,15 +294,15 @@ def create_primitive(name, prim_type, size=1.0, location=(0, 0, 0), rotation=(0,
     if prim_type == 'cube':
         bpy.ops.mesh.primitive_cube_add(size=size, location=location, rotation=rotation, scale=scale)
     elif prim_type == 'cylinder':
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=size/2.0, depth=size, location=location, rotation=rotation, scale=scale)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=size/2.0, depth=size, location=location, rotation=rotation, scale=scale)
     elif prim_type == 'sphere':
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=size/2.0, segments=28, ring_count=20, location=location, rotation=rotation, scale=scale)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=size/2.0, segments=36, ring_count=24, location=location, rotation=rotation, scale=scale)
     elif prim_type == 'cone':
-        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=size/2.0, depth=size, location=location, rotation=rotation, scale=scale)
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=size/2.0, depth=size, location=location, rotation=rotation, scale=scale)
     elif prim_type == 'plane':
         bpy.ops.mesh.primitive_plane_add(size=size, location=location, rotation=rotation, scale=scale)
     elif prim_type == 'torus':
-        bpy.ops.mesh.primitive_torus_add(major_radius=size*0.5, minor_radius=size*0.18, major_segments=32, minor_segments=16, location=location, rotation=rotation)
+        bpy.ops.mesh.primitive_torus_add(major_radius=size*0.5, minor_radius=size*0.18, major_segments=44, minor_segments=18, location=location, rotation=rotation)
         bpy.context.active_object.scale = scale
 
     obj = bpy.context.active_object

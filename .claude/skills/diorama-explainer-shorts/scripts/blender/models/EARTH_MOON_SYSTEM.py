@@ -6,21 +6,21 @@ from . import EARTH as EARTH_MOD
 
 
 def _build_mini_earth(parent, loc=(0, 0, 0), radius=0.45, bulge=False):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=18, ring_count=12, location=loc)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=30, ring_count=20, location=loc)
     eb = bpy.context.active_object
     eb.name = "Sys_EarthBody"
     eb.scale = (0.94 if bulge else 1.0, 1.16 if bulge else 1.0, 1.0)
     eb.parent = parent
     bpy.ops.object.shade_smooth()
     eb.data.materials.append(EARTH_MOD._build_earth_toon_mat())
-    add_ink_outline(eb, thickness=0.012)
+    add_ink_outline(eb, thickness=0.005)
     return eb
 
 
-def _build_orbit_ring(parent, name, radius, loc=(0, 0, 0), token="emissive_cyan", tube=0.032):
+def _build_orbit_ring(parent, name, radius, loc=(0, 0, 0), token="emissive_cyan", tube=0.016):
     bpy.ops.mesh.primitive_torus_add(
-        major_radius=radius, minor_radius=tube,
-        major_segments=40, minor_segments=8,
+        major_radius=radius, minor_radius=min(tube, 0.018),
+        major_segments=56, minor_segments=12,
         location=loc, rotation=(0, 0, 0),
     )
     ring = bpy.context.active_object
@@ -41,13 +41,13 @@ def _build_orbital_moon(parent, name, radius=0.34, moon_loc=(0, -1.8, 0), face_e
     m_red = token_mat("livery_red")
     m_cream = token_mat("anchor_cream_1")
 
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=18, ring_count=12, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=28, ring_count=18, location=(0, 0, 0))
     ms = bpy.context.active_object
     ms.name = f"{name}_Sphere"
     ms.parent = m_root
     bpy.ops.object.shade_smooth()
     ms.data.materials.append(m_reg)
-    add_ink_outline(ms, thickness=0.012)
+    add_ink_outline(ms, thickness=0.005)
 
     # Mare spot + Bright RED Earth-facing flag/dot on +Y (if moon at -Y facing origin (0,0))!
     side_y = radius * 0.96 if moon_loc[1] < 0 else -radius * 0.96

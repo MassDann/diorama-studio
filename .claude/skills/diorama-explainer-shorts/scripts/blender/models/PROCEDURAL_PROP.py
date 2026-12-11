@@ -5,22 +5,30 @@ from ..common import get_style_bible, token_mat, create_primitive
 # Detailed stylized low-poly ToonLit domain archetypes (origin z=0, +Y forward/side)
 ARCHETYPES = {
     "TURBINE_ENGINE": [
-        # High-bypass cutaway turbofan: navy cowling + chrome intake ring + 8 angled fan blades + red spinner + glowing combustor + exhaust nozzle
-        {"shape": "cylinder", "pos": [0, 0.05, 1.15], "rot": [90, 0, 0], "scale": [1.46, 1.46, 1.55], "token": "livery_navy"},
-        {"shape": "torus", "pos": [0, -0.72, 1.15], "rot": [90, 0, 0], "scale": [1.48, 1.48, 0.90], "token": "metal_chrome"},
-        {"shape": "cylinder", "pos": [0, -0.70, 1.15], "rot": [90, 0, 0], "scale": [1.28, 1.28, 0.14], "token": "metal_dark"},
-        {"shape": "cone", "pos": [0, -0.88, 1.15], "rot": [-90, 0, 0], "scale": [0.34, 0.34, 0.44], "token": "livery_red", "anim": "spin"},
-        {"shape": "cube", "pos": [0, -0.74, 1.15], "rot": [15, 0, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome", "anim": "spin"},
-        {"shape": "cube", "pos": [0, -0.74, 1.15], "rot": [15, 45, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
-        {"shape": "cube", "pos": [0, -0.74, 1.15], "rot": [15, 90, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
-        {"shape": "cube", "pos": [0, -0.74, 1.15], "rot": [15, 135, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
+        # High-bypass cutaway turbofan mounted under an aircraft wing pylon + fuselage wall (never sitting on a random ground box!)
+        {"shape": "cylinder", "pos": [0, 0.05, 1.28], "rot": [90, 0, 0], "scale": [1.46, 1.46, 1.55], "token": "livery_navy"},
+        {"shape": "torus", "pos": [0, -0.72, 1.28], "rot": [90, 0, 0], "scale": [1.48, 1.48, 0.90], "token": "metal_chrome"},
+        {"shape": "cylinder", "pos": [0, -0.70, 1.28], "rot": [90, 0, 0], "scale": [1.28, 1.28, 0.14], "token": "metal_dark"},
+        {"shape": "cone", "pos": [0, -0.88, 1.28], "rot": [-90, 0, 0], "scale": [0.34, 0.34, 0.44], "token": "livery_red", "anim": "spin"},
+        {"shape": "cube", "pos": [0, -0.74, 1.28], "rot": [15, 0, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome", "anim": "spin"},
+        {"shape": "cube", "pos": [0, -0.74, 1.28], "rot": [15, 45, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
+        {"shape": "cube", "pos": [0, -0.74, 1.28], "rot": [15, 90, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
+        {"shape": "cube", "pos": [0, -0.74, 1.28], "rot": [15, 135, 0], "scale": [1.18, 0.06, 0.15], "token": "metal_chrome"},
         # Visible core compressor discs + glowing red combustion chamber + hot exhaust cone
-        {"shape": "cylinder", "pos": [0, 0.35, 1.15], "rot": [90, 0, 0], "scale": [0.92, 0.92, 1.45], "token": "metal_hull"},
-        {"shape": "cylinder", "pos": [0, 0.35, 1.15], "rot": [90, 0, 0], "scale": [0.76, 0.76, 0.68], "token": "emissive_red", "anim": "pulse"},
-        {"shape": "cylinder", "pos": [-0.36, 0.35, 1.15], "rot": [90, 0, 0], "scale": [0.44, 0.54, 0.62], "token": "emissive_warm"},
-        {"shape": "cone", "pos": [0, 1.45, 1.15], "rot": [90, 0, 0], "scale": [0.88, 0.88, 0.92], "token": "metal_dark"},
-        {"shape": "sphere", "pos": [0, 1.88, 1.15], "scale": [0.36, 0.56, 0.36], "token": "emissive_warm", "anim": "bob"},
-        {"shape": "cube", "pos": [0, 0.05, 0.28], "scale": [1.05, 1.95, 0.56], "token": "iss_floor_slate", "bevel": 0.02},
+        {"shape": "cylinder", "pos": [0, 0.35, 1.28], "rot": [90, 0, 0], "scale": [0.92, 0.92, 1.45], "token": "metal_hull"},
+        {"shape": "cylinder", "pos": [0, 0.35, 1.28], "rot": [90, 0, 0], "scale": [0.76, 0.76, 0.68], "token": "emissive_red", "anim": "pulse"},
+        {"shape": "cylinder", "pos": [-0.36, 0.35, 1.28], "rot": [90, 0, 0], "scale": [0.44, 0.54, 0.62], "token": "emissive_warm"},
+        {"shape": "cone", "pos": [0, 1.45, 1.28], "rot": [90, 0, 0], "scale": [0.88, 0.88, 0.92], "token": "metal_dark"},
+        {"shape": "sphere", "pos": [0, 1.88, 1.28], "scale": [0.36, 0.56, 0.36], "token": "emissive_warm", "anim": "bob"},
+        # Swept Under-Wing Pylon + Aircraft Wing Airfoil + Wingtip + Rounded Airliner Nose & Cockpit Context
+        {"shape": "cube", "pos": [0, 0.18, 2.22], "rot": [-14, 0, 0], "scale": [0.28, 1.25, 0.68], "token": "metal_hull", "bevel": 0.03},
+        {"shape": "cube", "pos": [0.85, 0.35, 2.58], "rot": [0, -4, -12], "scale": [4.20, 1.65, 0.24], "token": "aircraft_white", "bevel": 0.05},
+        {"shape": "cube", "pos": [0.85, -0.42, 2.56], "rot": [0, -4, -12], "scale": [4.18, 0.22, 0.18], "token": "metal_chrome", "bevel": 0.02},
+        {"shape": "cube", "pos": [-1.22, 0.72, 2.68], "rot": [0, -18, -12], "scale": [0.10, 1.20, 0.44], "token": "livery_red", "bevel": 0.01},
+        {"shape": "cylinder", "pos": [2.85, 0.95, 2.85], "rot": [90, 0, 0], "scale": [2.25, 2.25, 3.60], "token": "aircraft_white"},
+        {"shape": "sphere", "pos": [2.85, -0.85, 2.85], "scale": [2.25, 2.35, 2.25], "token": "aircraft_white"},
+        {"shape": "cube", "pos": [2.85, -1.62, 3.16], "scale": [1.35, 0.55, 0.30], "token": "metal_dark", "bevel": 0.04},
+        {"shape": "cube", "pos": [1.74, 0.95, 2.85], "scale": [0.14, 3.55, 0.18], "token": "livery_navy"},
     ],
     "SUBMARINE": [
         # Main hydro-hull + nose sonar cap + tapered stern + conning tower + hydroplanes + dual periscopes + ballast cutaway + propeller
@@ -54,22 +62,25 @@ ARCHETYPES = {
         {"shape": "sphere", "pos": [0.20, 0.15, 2.68], "scale": [0.82, 0.82, 0.60], "token": "soap_foam"},
     ],
     "ROCKET_BOOSTER": [
-        # Core multi-stage orbital rocket + interstage ring + twin solid side boosters + grid fins + nozzle + glowing exhaust plume
-        {"shape": "cylinder", "pos": [0, 0, 1.75], "scale": [0.76, 0.76, 2.45], "token": "aircraft_white"},
-        {"shape": "cylinder", "pos": [0, 0, 2.25], "scale": [0.80, 0.80, 0.22], "token": "metal_dark"},
-        {"shape": "cylinder", "pos": [0, 0, 1.45], "scale": [0.80, 0.80, 0.20], "token": "livery_navy"},
-        {"shape": "cone", "pos": [0, 0, 3.30], "scale": [0.76, 0.76, 0.78], "token": "livery_red"},
-        {"shape": "cone", "pos": [0, 0, 0.42], "rot": [180, 0, 0], "scale": [0.48, 0.48, 0.46], "token": "metal_dark"},
-        {"shape": "sphere", "pos": [0, 0, 0.12], "scale": [0.34, 0.34, 0.44], "token": "emissive_red", "anim": "pulse"},
+        # Launch pad concrete apron + flame trench + red gantry tower + multi-stage orbital rocket + twin SRB boosters + exhaust plume
+        {"shape": "cube", "pos": [0, 0.2, 0.12], "scale": [3.80, 3.60, 0.24], "token": "iss_floor_slate", "bevel": 0.02},
+        {"shape": "cube", "pos": [-1.25, 0.45, 1.85], "scale": [0.46, 0.46, 3.40], "token": "livery_red", "bevel": 0.02},
+        {"shape": "cube", "pos": [-0.68, 0.30, 2.55], "scale": [0.90, 0.20, 0.16], "token": "metal_hull", "bevel": 0.01},
+        {"shape": "cylinder", "pos": [0, 0, 1.85], "scale": [0.76, 0.76, 2.45], "token": "aircraft_white"},
+        {"shape": "cylinder", "pos": [0, 0, 2.35], "scale": [0.80, 0.80, 0.22], "token": "metal_dark"},
+        {"shape": "cylinder", "pos": [0, 0, 1.55], "scale": [0.80, 0.80, 0.20], "token": "livery_navy"},
+        {"shape": "cone", "pos": [0, 0, 3.40], "scale": [0.76, 0.76, 0.78], "token": "livery_red"},
+        {"shape": "cone", "pos": [0, 0, 0.52], "rot": [180, 0, 0], "scale": [0.48, 0.48, 0.46], "token": "metal_dark"},
+        {"shape": "sphere", "pos": [0, 0, 0.28], "scale": [0.34, 0.34, 0.44], "token": "emissive_red", "anim": "pulse"},
         # Twin side SRB boosters + nose cones + exhausts
-        {"shape": "cylinder", "pos": [-0.66, 0, 1.32], "scale": [0.36, 0.36, 1.55], "token": "aircraft_white"},
-        {"shape": "cylinder", "pos": [0.66, 0, 1.32], "scale": [0.36, 0.36, 1.55], "token": "aircraft_white"},
-        {"shape": "cone", "pos": [-0.66, 0, 2.24], "scale": [0.36, 0.36, 0.40], "token": "livery_gold"},
-        {"shape": "cone", "pos": [0.66, 0, 2.24], "scale": [0.36, 0.36, 0.40], "token": "livery_gold"},
-        {"shape": "cone", "pos": [-0.66, 0, 0.44], "rot": [180, 0, 0], "scale": [0.24, 0.24, 0.30], "token": "metal_dark"},
-        {"shape": "cone", "pos": [0.66, 0, 0.44], "rot": [180, 0, 0], "scale": [0.24, 0.24, 0.30], "token": "metal_dark"},
-        {"shape": "cube", "pos": [0.46, 0, 2.32], "scale": [0.24, 0.06, 0.24], "token": "metal_chrome"},
-        {"shape": "cube", "pos": [-0.46, 0, 2.32], "scale": [0.24, 0.06, 0.24], "token": "metal_chrome"},
+        {"shape": "cylinder", "pos": [-0.66, 0, 1.42], "scale": [0.36, 0.36, 1.55], "token": "aircraft_white"},
+        {"shape": "cylinder", "pos": [0.66, 0, 1.42], "scale": [0.36, 0.36, 1.55], "token": "aircraft_white"},
+        {"shape": "cone", "pos": [-0.66, 0, 2.34], "scale": [0.36, 0.36, 0.40], "token": "livery_gold"},
+        {"shape": "cone", "pos": [0.66, 0, 2.34], "scale": [0.36, 0.36, 0.40], "token": "livery_gold"},
+        {"shape": "cone", "pos": [-0.66, 0, 0.54], "rot": [180, 0, 0], "scale": [0.24, 0.24, 0.30], "token": "metal_dark"},
+        {"shape": "cone", "pos": [0.66, 0, 0.54], "rot": [180, 0, 0], "scale": [0.24, 0.24, 0.30], "token": "metal_dark"},
+        {"shape": "cube", "pos": [0.46, 0, 2.42], "scale": [0.24, 0.06, 0.24], "token": "metal_chrome"},
+        {"shape": "cube", "pos": [-0.46, 0, 2.42], "scale": [0.24, 0.06, 0.24], "token": "metal_chrome"},
     ],
     "REACTOR_CORE": [
         # Concrete PWR base slab + Reactor pressure vessel cutaway + Cherenkov fuel rods + control rods + hot-leg steam pipe + Cooling Tower w/ steam!
@@ -137,6 +148,22 @@ ARCHETYPES = {
         {"shape": "torus", "pos": [0, 0, 1.35], "rot": [65, 20, 0], "scale": [1.25, 1.25, 0.45], "token": "livery_gold", "anim": "spin"},
         {"shape": "torus", "pos": [0, 0, 1.35], "rot": [-65, -20, 45], "scale": [1.25, 1.25, 0.45], "token": "water_blue"},
     ],
+    "BLACK_HOLE": [
+        # Event horizon void core + fiery photon ring + tilted glowing accretion disk + gravitational lensing arc + polar plasma jets + infalling stretched matter
+        {"shape": "sphere", "pos": [0, 0, 1.45], "scale": [1.18, 1.18, 1.18], "token": "metal_dark"},
+        {"shape": "torus", "pos": [0, 0, 1.45], "rot": [16, 10, 0], "scale": [1.52, 1.52, 0.24], "token": "emissive_warm", "anim": "pulse"},
+        {"shape": "torus", "pos": [0, 0, 1.45], "rot": [16, 10, 0], "scale": [2.25, 2.25, 0.28], "token": "emissive_red", "anim": "spin"},
+        {"shape": "torus", "pos": [0, 0, 1.45], "rot": [16, 10, 0], "scale": [2.95, 2.95, 0.18], "token": "livery_gold"},
+        # Gravitational lensing halo arching behind/above event horizon
+        {"shape": "torus", "pos": [0, 0.22, 1.45], "rot": [82, 8, 0], "scale": [1.52, 1.52, 0.18], "token": "emissive_warm"},
+        # Relativistic polar astrophysical jets (top + bottom)
+        {"shape": "cone", "pos": [0, 0, 2.55], "rot": [14, 0, 0], "scale": [0.34, 0.34, 1.65], "token": "emissive_cyan", "anim": "pulse"},
+        {"shape": "cone", "pos": [0, 0, 0.38], "rot": [194, 0, 0], "scale": [0.30, 0.30, 1.25], "token": "emissive_cyan"},
+        # Spaghettified infalling star/matter stream spiraling toward the event horizon
+        {"shape": "sphere", "pos": [-1.55, -0.35, 1.32], "scale": [0.38, 0.20, 0.20], "token": "emissive_warm", "anim": "bob"},
+        {"shape": "sphere", "pos": [-1.12, -0.25, 1.38], "scale": [0.28, 0.14, 0.14], "token": "livery_gold"},
+        {"shape": "sphere", "pos": [1.45, 0.25, 1.58], "scale": [0.24, 0.24, 0.24], "token": "emissive_cyan", "anim": "bob"},
+    ],
 }
 
 
@@ -174,17 +201,17 @@ def build(name=None, location=(0, 0, 0), rotation=(0, 0, 0), scale=1.0, **kwargs
         if tok not in pal:
             tok = "metal_hull"
         mat = token_mat(tok)
-        bev = float(p.get("bevel", 0.0))
+        bev = float(p.get("bevel", 0.025 if shape == "cube" else 0.0))
 
         if shape == "torus":
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.5 * sc[0], minor_radius=0.14 * sc[2], major_segments=20, minor_segments=10, location=pos, rotation=rot_r)
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.5 * sc[0], minor_radius=0.14 * sc[2], major_segments=36, minor_segments=14, location=pos, rotation=rot_r)
             obj = bpy.context.active_object
             obj.name = f"Proc_{idx}_{shape}"
             obj.parent = root
             obj.data.materials.append(mat)
             bpy.ops.object.shade_smooth()
         else:
-            out_w = 0.012 if (not tok.startswith("emissive_") and tok != "soap_foam" and min(sc) >= 0.12) else 0.0
+            out_w = 0.006 if (not tok.startswith("emissive_") and tok != "soap_foam" and min(sc) >= 0.12) else 0.0
             obj = create_primitive(f"Proc_{idx}_{shape}", shape, size=1.0, location=pos, rotation=rot_r, scale=sc, parent=root, mat=mat, bevel=bev, outline=out_w)
 
         tag = p.get("anim")

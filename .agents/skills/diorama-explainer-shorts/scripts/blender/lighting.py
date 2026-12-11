@@ -2,7 +2,7 @@ import bpy
 import math
 from .common import get_style_bible, hex_to_rgb
 
-def setup_compositor(scene):
+def setup_compositor(scene, mood="day"):
     """Apply balanced ToonLit grading targeting sat [0.36-0.48], lum [0.30-0.42], p5<=0.11, p95 [0.62-0.75] (B-012)."""
     scene.use_nodes = True
     tree = scene.node_tree
@@ -19,7 +19,7 @@ def setup_compositor(scene):
 
     hs = nodes.new("CompositorNodeHueSat")
     hs.inputs["Hue"].default_value = 0.5
-    hs.inputs["Saturation"].default_value = 0.64
+    hs.inputs["Saturation"].default_value = 0.96 if mood in ("day", "dusk", "dawn", "interior") else 0.72
     hs.inputs["Value"].default_value = 1.05
 
     curves = nodes.new("CompositorNodeCurveRGB")
@@ -27,9 +27,9 @@ def setup_compositor(scene):
     c_comb = curves.mapping.curves[3]
     c_comb.points[0].location = (0.0, 0.0)
     c_comb.points.new(0.14, 0.068)
-    c_comb.points.new(0.30, 0.43)
-    c_comb.points.new(0.68, 0.56)
-    c_comb.points[-1].location = (1.0, 0.62)
+    c_comb.points.new(0.30, 0.42)
+    c_comb.points.new(0.68, 0.53)
+    c_comb.points[-1].location = (1.0, 0.59)
     curves.mapping.update()
 
     comp = nodes.new("CompositorNodeComposite")
@@ -58,7 +58,7 @@ def setup_lighting(mood="day"):
             scene.eevee.use_shadows = True
 
     if render_cfg.get("compositor_warm_shadows", True):
-        setup_compositor(scene)
+        setup_compositor(scene, mood=mood)
 
     # World background with soft horizon gradient (haze_mix <= 0.25, never washing out scene)
     world = scene.world

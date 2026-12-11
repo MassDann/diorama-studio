@@ -172,7 +172,7 @@ def create_character(name="Actor", role="ASTRONAUT_IVA", location=(0, 0, 0), rot
     torso = create_primitive(
         f"{name}_Torso", "sphere", size=1.0,
         location=(0.0, 0.0, Z_TORSO), scale=(0.35, 0.27, 0.50),
-        parent=root, mat=torso_mat, outline=0.009
+        parent=root, mat=torso_mat, outline=0.006
     )
 
     # 4. Neck
@@ -238,7 +238,7 @@ def create_character(name="Actor", role="ASTRONAUT_IVA", location=(0, 0, 0), rot
     sub = head.modifiers.new(name="Subsurf", type="SUBSURF")
     sub.levels = 2
     sub.render_levels = 2
-    add_head_outline(head, thickness=0.013)
+    add_head_outline(head, thickness=0.009)
 
     # Small Ears (local to head!)
     for side, ex in [("L", -0.21), ("R", 0.21)]:
@@ -353,10 +353,15 @@ def create_character(name="Actor", role="ASTRONAUT_IVA", location=(0, 0, 0), rot
         create_primitive(f"{name}_CapBadge", "cylinder", size=1.0, location=(0.0, 0.19, 0.21), rotation=(1.57, 0, 0), scale=(0.055, 0.055, 0.018), parent=head, mat=gold_mat)
     elif hat_type in ("helmet_white", "helmet_yellow"):
         hmat = cream_mat if hat_type == "helmet_white" else token_mat("helmet_yellow")
-        create_primitive(f"{name}_HairUnderHat", "sphere", size=1.0, location=(0.0, -0.015, 0.092), scale=(0.448, 0.445, 0.26), parent=head, mat=hair_dark_mat)
-        create_primitive(f"{name}_HardHat", "sphere", size=1.0, location=(0.0, -0.015, 0.155), rotation=(-0.12, 0, 0), scale=(0.472, 0.476, 0.31), parent=head, mat=hmat, outline=0.010)
-        create_primitive(f"{name}_HardHatCrest", "cube", size=1.0, location=(0.0, -0.010, 0.275), rotation=(-0.12, 0, 0), scale=(0.085, 0.30, 0.055), parent=head, mat=hmat, bevel=0.012, outline=0.006)
-        create_primitive(f"{name}_HardHatBrim", "cylinder", size=1.0, location=(0.0, 0.085, 0.145), rotation=(-0.10, 0, 0), scale=(0.44, 0.45, 0.024), parent=head, mat=hmat, outline=0.006)
+        create_primitive(f"{name}_HairUnderHat", "sphere", size=1.0, location=(0.0, -0.015, 0.088), scale=(0.445, 0.442, 0.25), parent=head, mat=hair_dark_mat)
+        hh = create_primitive(f"{name}_HardHat", "sphere", size=1.0, location=(0.0, -0.015, 0.165), rotation=(-0.12, 0, 0), scale=(0.474, 0.478, 0.31), parent=head, mat=hmat)
+        hh_sub = hh.modifiers.new(name="Subsurf", type="SUBSURF")
+        hh_sub.levels = 1
+        hh_sub.render_levels = 1
+        from .common import add_ink_outline
+        add_ink_outline(hh, thickness=0.006)
+        create_primitive(f"{name}_HardHatCrest", "cube", size=1.0, location=(0.0, -0.010, 0.282), rotation=(-0.12, 0, 0), scale=(0.082, 0.29, 0.050), parent=head, mat=hmat, bevel=0.012, outline=0.004)
+        create_primitive(f"{name}_HardHatBrim", "cylinder", size=1.0, location=(0.0, 0.085, 0.150), rotation=(-0.10, 0, 0), scale=(0.44, 0.45, 0.022), parent=head, mat=hmat, outline=0.004)
     elif hat_type == "helmet_clear_eva":
         # Transparent spherical space helmet keeping face crisp and visible!
         create_primitive(f"{name}_EVAHelmet", "sphere", size=1.0, location=(0.0, 0.0, 0.02), scale=(0.56, 0.56, 0.56), parent=head, mat=glass_mat)
