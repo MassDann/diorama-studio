@@ -29,8 +29,8 @@ import sfx_gen
 import make_video as MV
 
 STYLE_PROMPT_ID = (
-    "narator dokumenter sains profesional pria Indonesia, suara bariton hangat, tenang, "
-    "berwibawa, artikulasi jelas, tempo 2,4 kata per detik, jeda alami di setiap koma dan titik"
+    "kreator edukasi sains pria Indonesia yang asik, santai, cerdas, dan enak didengar semua umur, "
+    "intonasi natural seperti ngobrol menarik di YouTube Shorts, tidak kaku dan tidak kekanak-kanakan, artikulasi tajam, tempo sedang pas 2,25 kata per detik"
 )
 
 def ensure_ffmpeg():
@@ -132,7 +132,7 @@ def retime_chunk_pauses(in_wav, out_wav):
             if cursor > 0:
                 seg = _cosine_fade(seg, fade_n, mode="in")
             out_parts.append(seg)
-        target_s = 0.25 if idx_g in keep_long else 0.095
+        target_s = 0.24 if idx_g in keep_long else 0.13
         out_parts.append(np.zeros(int(target_s * sr), dtype=np.int16))
         cursor = e_idx
     if cursor < len(pcm):
@@ -506,32 +506,24 @@ def build_and_master(storyboard_path, voice_arg=None, out_dir_arg=None):
         chunk_boundaries.append((cur_t, cur_t + dur))
         cur_t += dur
         if idx < len(retimed_wavs) - 1:
-            gap_s = 0.42 if idx in (0, 2) else 0.34
+            gap_s = 0.36 if idx in (0, 2) else 0.30
             merged_pcm.extend(b"\x00\x00" * int(gap_s * sr))
             cur_t += gap_s
 
     dry_wav = os.path.join(out_dir, "narration_dry.wav")
     save_pcm16_wav(dry_wav, bytes(merged_pcm), sr=sr, channels=1)
 
-    # Ensure duration lands cleanly inside target_duration +-5% AND spoken tempo 2.3-2.60 words/s
+    # Balanced engaging Shorts pace: 2.18 - 2.35 words/sec (neither rushed nor sluggish!)
     total_words = sum(len(MV.tokenize(s["narration"])) for s in shots)
     _, _, sil_durs = detect_silences(dry_wav, noise_db="-32dB", min_dur=0.18)
     raw_dur = ffprobe_dur(dry_wav)
     speech_dur = max(1.0, raw_dur - sum(sil_durs))
     wps = total_words / speech_dur
-    tgt_dur = float(sb.get("target_duration", 90.0))
-    t_min, t_max = tgt_dur * 0.955, tgt_dur * 1.045
     atempo = 1.0
-    if raw_dur > t_max:
-        atempo = min(1.30, max(0.88, raw_dur / tgt_dur))
-    elif raw_dur < t_min and tgt_dur >= 60.0:
-        atempo = max(0.84, min(1.15, raw_dur / tgt_dur))
-    elif wps < 2.30:
-        atempo = min(1.25, max(0.90, 2.42 / wps))
-    elif wps > 2.55:
-        atempo = min(1.15, max(0.88, 2.45 / wps))
-        if tgt_dur >= 60.0:
-            atempo = max(atempo, raw_dur / t_max)
+    if wps > 2.40:
+        atempo = max(0.92, min(0.98, 2.28 / wps))
+    elif wps < 2.10:
+        atempo = min(1.12, max(1.02, 2.25 / wps))
 
     tempo_wav = os.path.join(out_dir, "narration_tempo.wav")
     if abs(atempo - 1.0) > 0.01:

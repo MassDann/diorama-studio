@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DioramaStage HTML5 3D Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #08090f;
+      color: #f1f5f9;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #viewport {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+    #stageMount canvas {
+      max-width: 100%;
+      max-height: calc(100vh - 48px);
+      width: auto;
+      height: auto;
+      aspect-ratio: 9 / 16;
+      border-radius: 8px;
+      border: 1px solid #232634;
+      background: #0b1020;
+      display: block;
+    }
+    body.headless #stageMount canvas {
+      max-height: 100vh;
+      border: none;
+      border-radius: 0;
+    }
+    #controls {
+      height: 44px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    body.headless #controls { display: none; }
+    button {
+      background: #181a24;
+      color: #f8fafc;
+      border: 1px solid #2e3346;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: #f5b82e; color: #f5b82e; }
+    #scrub { flex: 1; accent-color: #f5b82e; cursor: pointer; }
+    #timeLabel { font-variant-numeric: tabular-nums; min-width: 78px; text-align: right; color: #94a3b8; }
+  </style>
+  <script src="./three.min.js"></script>
+  <script src="./diorama_stage.js"></script>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stageMount"></div>
+  </div>
+  <div id="controls">
+    <button id="btnPlay">Pause</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" />
+    <span id="timeLabel">0.0 / 0.0s</span>
+  </div>
+
+  <script>
+    (async function () {
+      const qs = new URLSearchParams(location.search);
+      const mode = qs.get("mode") || "preview"; // preview | thumbs | capture
+      const sbUrl = qs.get("sb") || "/storyboard.json";
+      const wordsUrl = qs.get("words") || "";
+      const fps = parseInt(qs.get("fps") || "30", 10);
+      const scale = parseFloat(qs.get("scale") || "1.0");
+      const wsPort = qs.get("ws_port") || location.port;
+
+      if (mode !== "preview") document.body.classList.add("headless");
+
+      // Wait briefly for fonts if available
+      if (document.fonts && document.fonts.ready) {
+        try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch (_) {}
+      }
+
+      const stage = new window.DioramaStage(1080, 1920);
+      if (scale < 0.99) {
+        // Internal WebGL lower resolution for fast 540p mode while keeping 2D HUD razor-sharp 1080x1920!
+        const rw = Math.round(1080 * scale), rh = Math.round(1920 * scale);
+        stage.renderer.setSize(rw, rh, false);
+        const origCompose = stage.composeFrame.bind(stage);
+        stage.composeFrame = function (t, overlaySpec = {}) {
+          stage._drawBackground(t);
+          stage.renderer.render(stage.scene, stage.camera);
+          stage._drawOverlays(overlaySpec);
+          stage.outCtx.clearRect(0, 0, stage.W, stage.H);
+          stage.outCtx.drawImage(stage.bgCanvas, 0, 0);
+          stage.outCtx.drawImage(stage.renderer.domElement, 0, 0, rw, rh, 0, 0, stage.W, stage.H);
+          stage.outCtx.drawImage(stage.hudCanvas, 0, 0);
+          return stage.outCanvas;
+        };
+      }
+      document.getElementById("stageMount").appendChild(stage.outCanvas);
+
+      let sb = { title: "Diorama 3D", shots: [], watermark: "Doyanbelajar1", outro_cta: true };
+      let words = [];
+      try {
+        const r = await fetch(sbUrl, { cache: "no-store" });
+        if (r.ok) sb = await r.json();
+      } catch (e) {
+        console.error("Failed loading storyboard:", e);
+      }
+      if (wordsUrl) {
+        try {
+          const rw = await fetch(wordsUrl, { cache: "no-store" });
+          if (rw.ok) {
+            const wd = await rw.json();
+            words = Array.isArray(wd) ? wd : (wd.words || []);
+          }
+        } catch (_) {}
+      }
+
+      const shots = sb.shots || [];
+      let cursor = 0;
+      for (let i = 0; i < shots.length; i++) {
+        const d = Math.max(1.5, parseFloat(shots[i].duration || 4.0));
+        shots[i]._start = cursor;
+        shots[i]._end = cursor + d;
+        shots[i]._dur = d;
+        shots[i]._idx = i;
+        cursor += d;
+      }
+      const totalDur = Math.max(1.0, cursor);
+
+      // Build 3-word phrase chunks from words_master.json (or synthetic fallback from shot narration)
+      function buildPhraseChunks() {
+        let wList = words.map(w => ({
+          text: String(w.word || w.text || "").replace(/[*()[\]]/g, "").trim(),
+          start: parseFloat(w.start || 0),
+          end: parseFloat(w.end || 0),
+          hl: !!w.hl || !!w.highlight,
+        })).filter(w => w.text.length > 0);
+
+        // Mark editorial *highlight* words from narration if words_master doesn't carry hl flag
+        const hlSet = new Set();
+        for (const s of shots) {
+          const m = String(s.narration || "").match(/\*([^*]+)\*/g) || [];
+          for (const seg of m) {
+            seg.replace(/\*/g, "").split(/\s+/).forEach(tok => {
+              const clean = tok.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+              if (clean.length >= 2) hlSet.add(clean);
+            });
+          }
+        }
+
+        if (!wList.length) {
+          for (const s of shots) {
+            const rawTokens = String(s.narration || "").trim().split(/\s+/).filter(Boolean);
+            const step = s._dur / Math.max(1, rawTokens.length);
+            rawTokens.forEach((rk, k) => {
+              const clean = rk.replace(/[*()[\]]/g, "");
+              const norm = clean.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+              wList.push({
+                text: clean,
+                start: s._start + k * step,
+                end: s._start + (k + 0.92) * step,
+                hl: rk.includes("*") || hlSet.has(norm),
+              });
+            });
+          }
+        } else {
+          for (const w of wList) {
+            const norm = w.text.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+            if (hlSet.has(norm)) w.hl = true;
+          }
+        }
+
+        // Group into crisp 2-3 word chunks that never cross shot boundaries or long pauses
+        const chunks = [];
+        let buf = [];
+        const shotIdxAt = (t) => {
+          for (let i = 0; i < shots.length; i++) {
+            if (t >= shots[i]._start - 0.05 && t < shots[i]._end - 0.02) return i;
+          }
+          return shots.length - 1;
+        };
+
+        for (let i = 0; i < wList.length; i++) {
+          const w = wList[i];
+          if (!buf.length) {
+            buf.push(w);
+            continue;
+          }
+          const prev = buf[buf.length - 1];
+          const gap = w.start - prev.end;
+          const charLen = buf.reduce((acc, x) => acc + x.text.length, 0) + w.text.length;
+          const crossShot = shotIdxAt(w.start) !== shotIdxAt(buf[0].start);
+          if (buf.length >= 3 || charLen > 22 || gap > 0.32 || crossShot) {
+            chunks.push({
+              start: buf[0].start,
+              end: Math.max(buf[buf.length - 1].end, buf[0].start + 0.25),
+              words: buf,
+            });
+            buf = [w];
+          } else {
+            buf.push(w);
+          }
+        }
+        if (buf.length) {
+          chunks.push({
+            start: buf[0].start,
+            end: Math.max(buf[buf.length - 1].end, buf[0].start + 0.25),
+            words: buf,
+          });
+        }
+        return chunks;
+      }
+
+      const phraseChunks = buildPhraseChunks();
+      window.__shotErrors = [];
+
+      // Topic-aware fallback scene builder if any LLM JS throws a runtime error
+      function buildFallbackShot(shot, idx) {
+        const env = shot.env || "science_lab";
+        stage.setEnv(env, { dusk: idx % 2 === 1 });
+        stage.u = {};
+        if (env === "globe_space" || env === "deep_space") {
+          const g = stage.addGlobe({ radius: 2.0, y: 1.45, tiltDeg: 23.4 });
+          stage.addGreatCircleRoute(g, -6.2, 106.8, 35.7, 139.7, { progress: 1.0, showPlane: true });
+          stage.u.hero = g;
+          stage.camera.position.set(0, 1.9, 6.8);
+          stage.camera.lookAt(0, 1.4, 0);
+        } else if (env === "airport") {
+          const jet = stage.addAirliner({ x: 0, y: 0.69, z: 0.2, gearDown: true });
+          stage.addCharacter({ role: "pilot", x: -1.65, z: 1.4, rotY: 25, pose: "point" });
+          stage.u.hero = jet;
+          stage.camera.position.set(-3.4, 2.3, 6.2);
+          stage.camera.lookAt(0, 0.9, 0);
+        } else {
+          const g = stage.addGlobe({ radius: 1.55, x: 0.45, y: 1.45 });
+          stage.addCharacter({ role: "scientist", x: -1.45, z: 0.8, rotY: 28, pose: "point" });
+          stage.u.hero = g;
+          stage.camera.position.set(0, 2.0, 6.4);
+          stage.camera.lookAt(0, 1.25, 0);
+        }
+      }
+
+      let activeShotIdx = -1;
+      let activeUpdateFn = null;
+
+      function activateShot(idx) {
+        const shot = shots[idx];
+        if (!shot) return;
+        activeShotIdx = idx;
+        activeUpdateFn = null;
+        stage.resetScene();
+        stage.u = {};
+
+        const envType = shot.env || "science_lab";
+        stage.setEnv(envType, { dusk: !!shot.dusk });
+
+        if (Array.isArray(shot.camera_pos) && shot.camera_pos.length === 3) {
+          stage.camera.position.set(shot.camera_pos[0], shot.camera_pos[1], shot.camera_pos[2]);
+        }
+        const look = (Array.isArray(shot.camera_look) && shot.camera_look.length === 3) ? shot.camera_look : [0, 1.2, 0];
+        stage.camera.lookAt(look[0], look[1], look[2]);
+        stage._baseCamPos = stage.camera.position.clone();
+        stage._baseCamLook = new THREE.Vector3(look[0], look[1], look[2]);
+
+        try {
+          if (shot.setup_js && shot.setup_js.trim()) {
+            const setupFn = new Function("stage", "THREE", shot.setup_js);
+            setupFn(stage, THREE);
+          } else {
+            buildFallbackShot(shot, idx);
+          }
+          if (shot.update_js && shot.update_js.trim()) {
+            activeUpdateFn = new Function("stage", "THREE", "t", "p", shot.update_js);
+          }
+          // Run one test tick at p=0.25 so any update_js ReferenceError is caught immediately!
+          if (activeUpdateFn) activeUpdateFn(stage, THREE, 0.25, 0.25);
+        } catch (err) {
+          window.__shotErrors.push({ id: shot.id || `shot_${idx + 1}`, phase: "setup/update", error: String(err) });
+          stage.resetScene();
+          buildFallbackShot(shot, idx);
+          activeUpdateFn = function (st, TH, t, p) {
+            if (st.u && st.u.hero) st.u.hero.rotation.y = p * 0.65;
+          };
+        }
+      }
+
+      function getCaptionTokensAt(t) {
+        for (const ch of phraseChunks) {
+          if (t >= ch.start - 0.04 && t <= ch.end + 0.14) {
+            return ch.words.map(w => ({
+              text: w.text,
+              active: t >= w.start - 0.03 && t <= w.end + 0.08,
+              hl: w.hl,
+            }));
+          }
+        }
+        return [];
+      }
+
+      function getBadgesForShot(shot) {
+        if (Array.isArray(shot.badges) && shot.badges.length) return shot.badges;
+        if (Array.isArray(shot.label_events) && shot.label_events.length) {
+          return shot.label_events.map(le => "» " + String(le.text || ""));
+        }
+        return [];
+      }
+
+      function renderAtTime(globalT, opts = {}) {
+        const tClamped = Math.max(0, Math.min(totalDur - 0.001, globalT));
+        let idx = shots.length - 1;
+        for (let i = 0; i < shots.length; i++) {
+          if (tClamped >= shots[i]._start && tClamped < shots[i]._end) {
+            idx = i;
+            break;
+          }
+        }
+        const shot = shots[idx];
+        if (!shot) return stage.outCanvas;
+        if (idx !== activeShotIdx) activateShot(idx);
+
+        const localT = Math.max(0, tClamped - shot._start);
+        const p = Math.max(0, Math.min(1, localT / Math.max(0.1, shot._dur)));
+
+        // Gentle automatic camera drift so no shot is ever dead-frozen even if update_js only moves props
+        if (stage._baseCamPos && stage._baseCamLook) {
+          stage.camera.position.set(
+            stage._baseCamPos.x + (p - 0.5) * 0.45,
+            stage._baseCamPos.y + Math.sin(p * Math.PI) * 0.14,
+            stage._baseCamPos.z - p * 0.48
+          );
+          stage.camera.lookAt(stage._baseCamLook);
+        }
+
+        if (activeUpdateFn) {
+          try {
+            activeUpdateFn(stage, THREE, localT, p);
+          } catch (err) {
+            window.__shotErrors.push({ id: shot.id, phase: "update_runtime", error: String(err) });
+            activeUpdateFn = null;
+          }
+        }
+
+        const showCta = !!sb.outro_cta && (totalDur - tClamped <= 3.1);
+        const overlaySpec = {
+          watermark: sb.watermark || "Doyanbelajar1",
+          badges: getBadgesForShot(shot),
+          captionTokens: opts.hideCaptions ? [] : getCaptionTokensAt(tClamped),
+          showOutroCta: opts.hideCta ? false : showCta,
+        };
+        return stage.composeFrame(globalT, overlaySpec);
+      }
+
+      function dataUrlToBytes(dataUrl) {
+        const b64 = dataUrl.split(",")[1];
+        const bin = atob(b64);
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      // MODE 1: THUMBNAIL CONTACT SHEET & JS VALIDATION
+      if (mode === "thumbs") {
+        const thumbs = [];
+        for (let i = 0; i < shots.length; i++) {
+          const midT = shots[i]._start + shots[i]._dur * 0.5;
+          const c = renderAtTime(midT, { hideCta: true });
+          const tc = document.createElement("canvas");
+          tc.width = 360; tc.height = 640;
+          tc.getContext("2d").drawImage(c, 0, 0, 360, 640);
+          thumbs.push({
+            id: shots[i].id || `shot_${i + 1}`,
+            dataUrl: tc.toDataURL("image/jpeg", 0.88),
+          });
+        }
+        await fetch("/api_capture/thumbs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thumbs, errors: window.__shotErrors }),
+        });
+        return;
+      }
+
+      // MODE 2: DETERMINISTIC FRAME-BY-FRAME HTTP STREAM CAPTURE -> FFMPEG
+      if (mode === "capture") {
+        window.onerror = (msg, src, ln, col, err) => {
+          fetch("/api_capture/js_error", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ msg: String(msg), line: ln, err: String(err) }),
+          });
+        };
+        try {
+          const totalFrames = Math.max(1, Math.round(totalDur * fps));
+          await fetch("/api_capture/meta", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ totalFrames, totalDur, fps }),
+          });
+
+          let batch = [];
+          let batchLen = 0;
+          const flushBatch = async () => {
+            if (!batch.length) return;
+            const payload = new Uint8Array(batchLen);
+            let off = 0;
+            for (const chunk of batch) {
+              payload.set(chunk, off);
+              off += chunk.byteLength;
+            }
+            const count = batch.length;
+            batch = [];
+            batchLen = 0;
+            await fetch(`/api_capture/frames?count=${count}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/octet-stream" },
+              body: payload,
+            });
+          };
+
+          for (let f = 0; f < totalFrames; f++) {
+            const t = f / fps;
+            const outC = renderAtTime(t);
+            const jpgBytes = dataUrlToBytes(outC.toDataURL("image/jpeg", 0.90));
+            batch.push(jpgBytes);
+            batchLen += jpgBytes.byteLength;
+            if (batch.length >= 12) await flushBatch();
+          }
+          await flushBatch();
+          await fetch("/api_capture/done", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ errors: window.__shotErrors }),
+          });
+        } catch (err) {
+          await fetch("/api_capture/js_error", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ msg: "capture_catch", err: String(err && err.stack || err) }),
+          });
+        }
+        return;
+      }
+
+      // MODE 3: INTERACTIVE LIVE 60 FPS PREVIEW IN WEB STUDIO
+      let playing = true;
+      let playTime = 0;
+      let lastNow = performance.now();
+      const btnPlay = document.getElementById("btnPlay");
+      const scrub = document.getElementById("scrub");
+      const timeLabel = document.getElementById("timeLabel");
+
+      // Optional synchronized HTML5 audio playback if ?audio=<url> is passed
+      let audioEl = null;
+      const audioUrl = qs.get("audio");
+      if (audioUrl) {
+        audioEl = new Audio(audioUrl);
+        audioEl.preload = "auto";
+        playing = false;
+        btnPlay.textContent = "Play + Audio";
+      }
+
+      btnPlay.onclick = () => {
+        playing = !playing;
+        btnPlay.textContent = playing ? "Pause" : "Play";
+        lastNow = performance.now();
+        if (audioEl) {
+          if (playing) {
+            audioEl.currentTime = playTime;
+            audioEl.play().catch(() => {});
+          } else {
+            audioEl.pause();
+          }
+        }
+      };
+
+      scrub.oninput = () => {
+        playTime = (parseFloat(scrub.value) / 1000) * totalDur;
+        if (audioEl) audioEl.currentTime = playTime;
+        renderAtTime(playTime);
+        timeLabel.textContent = `${playTime.toFixed(1)} / ${totalDur.toFixed(1)}s`;
+      };
+
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastNow) / 1000);
+        lastNow = now;
+        if (playing) {
+          if (audioEl && !audioEl.paused) {
+            playTime = audioEl.currentTime;
+          } else {
+            playTime += dt;
+          }
+          if (playTime >= totalDur) {
+            playTime = 0;
+            if (audioEl) { audioEl.currentTime = 0; audioEl.play().catch(() => {}); }
+          }
+          scrub.value = String(Math.round((playTime / totalDur) * 1000));
+          timeLabel.textContent = `${playTime.toFixed(1)} / ${totalDur.toFixed(1)}s`;
+          renderAtTime(playTime);
+        }
+        requestAnimationFrame(tick);
+      }
+      renderAtTime(0);
+      timeLabel.textContent = `0.0 / ${totalDur.toFixed(1)}s`;
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

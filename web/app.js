@@ -54,6 +54,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const mainVideo = document.getElementById("mainVideo");
   const downloadBtn = document.getElementById("downloadBtn");
   const sheetImg = document.getElementById("sheetImg");
+  const live3dFrame = document.getElementById("live3dFrame");
+  const live3dEmpty = document.getElementById("live3dEmpty");
   const scriptContent = document.getElementById("scriptContent");
   const sourcesContent = document.getElementById("sourcesContent");
   const storyboardContent = document.getElementById("storyboardContent");
@@ -313,6 +315,18 @@ document.addEventListener("DOMContentLoaded", () => {
         sheetImg.src = data.preview_url;
       } else {
         sheetImg.removeAttribute("src");
+      }
+
+      if (live3dFrame && live3dEmpty) {
+        if (data.live_3d_url) {
+          live3dFrame.src = data.live_3d_url;
+          live3dFrame.style.display = "block";
+          live3dEmpty.style.display = "none";
+        } else {
+          live3dFrame.src = "about:blank";
+          live3dFrame.style.display = "none";
+          live3dEmpty.style.display = "block";
+        }
       }
 
       scriptContent.textContent = data.script || "(Naskah belum tersedia)";

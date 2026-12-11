@@ -22,8 +22,8 @@
           </svg>
         </div>
         <div>
-          <div class="brand-name">Diorama Studio <span class="ver-tag">v3</span></div>
-          <div class="brand-sub">Blender ToonLit 3D • Gemini TTS • <code>out/Hasil_Video/</code></div>
+          <div class="brand-name">Diorama Studio <span class="ver-tag">v4</span></div>
+          <div class="brand-sub">HTML5 Three.js 3D • Gemini TTS • <code>out/Hasil_Video/</code></div>
         </div>
       </div>
 
@@ -38,7 +38,7 @@
       </nav>
 
       <div class="sys-pills" id="headerBadges">
-        <span class="sys-pill" id="pillBlender"><span class="status-dot"></span>Blender 3D</span>
+        <span class="sys-pill" id="pillBlender"><span class="status-dot"></span>Three.js 3D</span>
         <span class="sys-pill" id="pillGemini"><span class="status-dot"></span>Gemini AI</span>
       </div>
     </header>
@@ -79,7 +79,10 @@
                 <div class="field">
                   <label for="voiceSelect">Narator TTS</label>
                   <select id="voiceSelect">
-                    <option value="Orus" selected>Orus (Tegas)</option>
+                    <option value="Orus" selected>Orus (Tegas • Pas)</option>
+                    <option value="Puck">Puck (Ceria • Santai)</option>
+                    <option value="Aoede">Aoede (Hangat • Lembut)</option>
+                    <option value="Kore">Kore (Ramah • Jernih)</option>
                     <option value="Charon">Charon (Bariton)</option>
                     <option value="Alnilam">Alnilam (Jernih)</option>
                     <option value="id-ID-ArdiNeural">ArdiNeural</option>
@@ -222,12 +225,13 @@
               <div class="inspector-column">
                 <div class="inspector-tabs" role="tablist">
                   <button type="button" class="tab-btn active" data-tab="previewSheet">Preview Sheet</button>
+                  <button type="button" class="tab-btn" data-tab="live3dTab" id="live3dTabBtn">Live 3D Scene</button>
                   <button type="button" class="tab-btn" data-tab="publishTab">Judul &amp; Deskripsi</button>
                   <button type="button" class="tab-btn" data-tab="scriptTab">Naskah</button>
                   <button type="button" class="tab-btn" data-tab="sourcesTab">Sumber Fakta</button>
                   <button type="button" class="tab-btn" data-tab="voTab">VO Report</button>
                   <button type="button" class="tab-btn" data-tab="qaTab">QA Report</button>
-                  <button type="button" class="tab-btn" data-tab="storyboardTab">JSON v3</button>
+                  <button type="button" class="tab-btn" data-tab="storyboardTab">JSON v4</button>
                 </div>
 
                 <div class="tab-body">
@@ -235,6 +239,10 @@
                     <div class="preview-img-wrapper">
                       <img id="sheetImg" src="" alt="Preview Contact Sheet 3D" title="Klik untuk perbesar">
                     </div>
+                  </div>
+                  <div class="tab-content" id="live3dTab">
+                    <div id="live3dEmpty" class="muted-sm" style="padding: 20px;">Video ini dirender sebelum migrasi HTML5 Three.js — buat video baru untuk memutar Live 3D Scene interaktif.</div>
+                    <iframe id="live3dFrame" src="" title="Live 3D Three.js Preview" style="display:none; width:100%; height:540px; border:1px solid #232634; border-radius:8px; background:#08090f;"></iframe>
                   </div>
                   <div class="tab-content" id="publishTab">
                     <div id="publishContent" class="publish-box">Saran judul &amp; deskripsi akan muncul setelah render selesai.</div>

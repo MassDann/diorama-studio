@@ -40,16 +40,17 @@ async def index_handler(request):
 async def api_status(request):
     has_ffmpeg = bool(shutil.which("ffmpeg")) and bool(shutil.which("ffprobe"))
     try:
-        has_blender = bool(agent.find_blender_exe())
+        has_webgl = bool(agent.find_blender_exe()) and os.path.exists(os.path.join(HERE, "web", "engine", "three.min.js"))
     except Exception:
-        has_blender = False
+        has_webgl = False
     has_gemini = bool(AGENT.env.get("GEMINI_API_KEY"))
     vid_count = len([f for f in os.listdir(HASIL_DIR) if f.lower().endswith(".mp4")]) if os.path.exists(HASIL_DIR) else 0
     return web.json_response({
         "status": "online",
-        "engine": "3D Blender ToonLit Diorama + Gemini TTS",
+        "engine": "HTML5 Three.js 3D WebGL + Gemini TTS",
         "ffmpeg": has_ffmpeg,
-        "blender": has_blender,
+        "blender": has_webgl,
+        "webgl_ready": has_webgl,
         "gemini_ready": has_gemini,
         "hasil_dir": "out/Hasil_Video",
         "videos_count": vid_count,
@@ -158,6 +159,12 @@ async def api_video_detail(request):
             pass
 
     preview_p = os.path.join(jdir, "preview_sheet.png")
+    live_3d_url = None
+    if isinstance(sb_json, dict) and sb_json.get("engine") == "html5_threejs":
+        words_q = f"&words=/media/out/_jobs/{vid_id}/words_master.json" if os.path.exists(os.path.join(jdir, "words_master.json")) else ""
+        audio_q = f"&audio=/media/out/_jobs/{vid_id}/narration_master.wav" if os.path.exists(os.path.join(jdir, "narration_master.wav")) else ""
+        live_3d_url = f"/static/engine/player.html?mode=preview&sb=/media/out/_jobs/{vid_id}/storyboard_v3.json{words_q}{audio_q}"
+
     return web.json_response({
         "id": vid_id,
         "filename": f"{vid_id}.mp4",
@@ -170,6 +177,7 @@ async def api_video_detail(request):
         "vo_report": read_text("VO_REPORT.md"),
         "suggestions": suggestions,
         "preview_url": f"/media/out/_jobs/{vid_id}/preview_sheet.png" if os.path.exists(preview_p) else None,
+        "live_3d_url": live_3d_url,
         "video_url": f"/media/out/Hasil_Video/{vid_id}.mp4",
     })
 
@@ -289,10 +297,10 @@ async def run_production_pipeline(job_id, title, details, voice, target_dur, ren
             set_prog(45, "Fase 4 Selesai (Preview 3D Siap)")
             log("Preview 3D siap diinspeksi!")
 
-        # FASE 5: Parallel Blender Render -> Overlay + Watermark -> QA -> Suggestions
+        # FASE 5: HTML5 Three.js WebGL Stream -> FFmpeg 1080x1920 -> QA -> Suggestions
         job["step"] = 5
-        set_prog(46, f"Fase 5: Render 3D Blender Paralel ({render_size})")
-        log(f"Fase 5: Render 3D paralel ({render_size} -> 1080x1920) ke out/Hasil_Video/{job_id}.mp4...")
+        set_prog(46, f"Fase 5: Render HTML5 Three.js 3D ({render_size} -> 1080p)")
+        log(f"Fase 5: Render HTML5 Three.js 3D ({render_size} -> 1080x1920) ke out/Hasil_Video/{job_id}.mp4...")
         ok = await loop.run_in_executor(None, AGENT.render_video, sb_path, job_dir, out_mp4, render_size, log, set_prog)
         if ok:
             set_prog(97, "Membuat Saran Judul & Deskripsi Publikasi")
@@ -305,8 +313,8 @@ async def run_production_pipeline(job_id, title, details, voice, target_dur, ren
             log(f"SELESAI! Tersimpan di out/Hasil_Video/{job_id}.mp4")
         else:
             job["status"] = "failed"
-            set_prog(job.get("progress", 50), "Gagal pada tahap render Blender/Overlay")
-            log("Render gagal di tahap Blender/Overlay.")
+            set_prog(job.get("progress", 50), "Gagal pada tahap render Three.js / FFmpeg")
+            log("Render gagal di tahap HTML5 Three.js / FFmpeg.")
     except Exception as e:
         job["status"] = "failed"
         job["error"] = str(e)

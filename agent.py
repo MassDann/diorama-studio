@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Autonomous Video Production Agent v3 (Blender 3D Diorama + Gemini TTS).
+"""Autonomous Video Production Agent v4 (Generative HTML5 Three.js 3D + Gemini TTS).
 
 Pipeline:
-1. Factual Research (Wikipedia ID/EN + optional Gemini query expansion, zero fabricated facts).
-2. Storyboard v3 Generation (Style Bible + Registry assets + lint_scene auto-repair).
-3. Voiceover & Anchor Sync (tts_gemini.py -> Gemini 3.8 Flash TTS / Edge-TTS fallback).
-4. 3D Preview Sheet (Blender EEVEE Next + stitch_preview.py).
-5. Parallel Blender Render -> 1080x1920 Overlay Encode -> out/Hasil_Video/ + QA.
+1. Multi-Source Factual Research (OpenAlex, arXiv, NASA & Wikipedia ID/EN + AI Relevance Gate).
+2. Generative HTML5 Three.js Storyboard (custom per-shot 3D WebGL + 2D HUD JS + Anti-Hallucination Audit).
+3. Voiceover & Anchor Sync (tts_gemini.py -> Gemini TTS Orus -14 LUFS + Faster-Whisper Word Sync).
+4. Fast HTML5 3D Preview Sheet + JS Runtime Auto-Repair (Headless Chrome WebGL).
+5. Deterministic 1080x1920 30 FPS WebGL -> FFmpeg H.264/AAC -> out/Hasil_Video/ + QA.
 """
-import concurrent.futures
 import glob
 import json
 import os
@@ -25,19 +24,16 @@ SKILL_DIR = os.path.join(HERE, ".agents", "skills", "diorama-explainer-shorts")
 ENGINE_DIR = os.path.join(SKILL_DIR, "scripts")
 if ENGINE_DIR not in sys.path:
     sys.path.insert(0, ENGINE_DIR)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
-import lint_scene
+import html3d_renderer
 import qa_video
 
 
 def find_blender_exe() -> str:
-    cand = os.path.join(HERE, ".blender", "blender-4.2.4-windows-x64", "blender.exe")
-    if os.path.exists(cand):
-        return cand
-    found = shutil.which("blender")
-    if found:
-        return found
-    raise FileNotFoundError("Blender 4.2+ tidak ditemukan di .blender/ maupun PATH.")
+    """Compatibility alias: returns installed Chrome/Edge WebGL renderer executable."""
+    return html3d_renderer.find_browser_exe()
 
 
 def find_python_exe() -> str:
@@ -449,105 +445,105 @@ class DioramaAgent:
         }
 
     # -------------------------------------------------------------------------
-    # FASE 2: STORYBOARD v3 (3D BLENDER ASSETS + LINTER AUTO-REPAIR)
+    # FASE 2: GENERATIVE HTML5 THREE.JS STORYBOARD (CUSTOM 3D PER SHOT)
     # -------------------------------------------------------------------------
-    def _load_allowed_vocab(self):
-        assets = ["SPACE_STATION", "CAPSULE", "ISS_HYGIENE_BAY", "EARTH_SHOWER", "WATER_POUCH", "HYGIENE_KIT", "WATER_BLOB", "ECLSS_WATER_RECYCLER", "MISSION_CONTROL", "EARTH", "STARFIELD"]
-        if os.path.exists(self.registry_path):
-            reg = json.load(open(self.registry_path, "r", encoding="utf-8")).get("assets", {})
-            if reg:
-                assets = list(reg.keys())
-        roles = ["ASTRONAUT_IVA", "ASTRONAUT", "CONTROLLER", "CAPTAIN", "COPILOT", "GROUND_CREW", "MECHANIC", "ATC", "PASSENGER_A", "PASSENGER_B"]
-        if os.path.exists(self.bible_path):
-            cb = json.load(open(self.bible_path, "r", encoding="utf-8")).get("cast_bible", {})
-            if cb:
-                roles = list(cb.keys())
-        return assets, roles
-
     def generate_storyboard_v3(self, research_data: dict, job_dir: str, target_duration: int = 90, outro_cta: bool = True, log_cb=None, progress_cb=None) -> str:
         os.makedirs(job_dir, exist_ok=True)
         title = research_data["title"]
         details = research_data.get("details", "")
-        facts_block = "\n\n".join(f"- {s['title']}: {s['summary']}" for s in research_data.get("sources", [])[:4])
-        assets_list, roles_list = self._load_allowed_vocab()
+        facts_block = "\n\n".join(f"- {s['title']}: {s['summary']}" for s in research_data.get("sources", [])[:5])
 
-        n_shots = 20 if target_duration >= 75 else 11
-        word_min = 215 if target_duration >= 75 else 110
-        word_max = 245 if target_duration >= 75 else 135
+        n_shots = 18 if target_duration >= 75 else 10
+        word_min = 200 if target_duration >= 75 else 105
+        word_max = 240 if target_duration >= 75 else 135
 
         sb = None
         if self.env.get("GEMINI_API_KEY"):
-            prompt = f"""Kamu adalah sutradara dokumenter 3D Diorama Shorts.
-Buat storyboard JSON v3 untuk topik: "{title}".
-Detail/sudut pandang user: "{details or '(Kosong - susun alur edukatif terbaik dari fakta)'}".
+            prompt = f"""Kamu adalah sutradara edukasi sains & Creative Coder Three.js untuk YouTube Shorts 9:16 (1080x1920) bergaya **3D ROBLOX DIORAMA MODERN** (avatar blocky khas Roblox yang keren, dunia 3D cerah & detail, penjelasan cerdas tapi santai untuk semua umur!).
+Buat storyboard JSON v4 untuk topik: "{title}".
+Detail/sudut pandang user: "{details or '(Kosong - susun penjelasan sains yang seru, mengalir, dan mudah dipahami dari fakta)'}".
 
 FAKTA TERVERIFIKASI (SATU-SATUNYA SUMBER KLAIM):
 {facts_block}
 
-ATURAN KERAS ANTI-BOHONG & BAHASA:
-0. BAHASA INDONESIA 100% WAJIB: SEMUA kalimat `narration` dan `label_events` WAJIB menggunakan Bahasa Indonesia yang alami dan baku. Jika ada fakta sumber berbahasa Inggris, terjemahkan maknanya ke Bahasa Indonesia — DILARANG KERAS menyelipkan kalimat Bahasa Inggris!
-1. HANYA sebutkan angka, tanggal, persen, tekanan, suhu, atau nama tokoh yang ADA di FAKTA TERVERIFIKASI atau Judul/Detail Topik user. Jika angka tidak tercantum di sumber, jelaskan mekanisme fisika/prosesnya secara kualitatif — DILARANG KERAS mengarang angka atau statistik palsu!
-2. Buat PERSIS {n_shots} shot, total kata seluruh narration antara {word_min}-{word_max} kata (Bahasa Indonesia dokumenter, 10-14 kata per shot).
-3. Tandai 1-2 frasa kunci per shot dengan *bintang* (contoh: *gas nitrogen*).
-4. "label_events": WAJIB array berisi 1 dict berteks 2-4 kata BAHASA INDONESIA (minimal 6 huruf, JANGAN 1 huruf): [{{"at": 0.0, "text": "PROSEDUR FUEL DUMPING"}}].
-5. "palette" hanya boleh: ["day", "dawn", "dusk", "night", "interior", "space"].
-6. "camera": {{"preset": salah satu ["wide_high_angle","dolly_in","over_shoulder","reaction_face","insert_macro","pan","orbit"], "lens_mm": salah satu [28,35,50], "dolly": [[x0,y0,z0],[x1,y1,z1]], "target": [tx,ty,tz]}}.
-   JANGAN mengulang preset kamera yang sama dua shot berturut-turut!
-7. "assets": pilih 1-3 ID dari {assets_list}. "kwargs" HARUS ditaruh DI DALAM object asset, JANGAN di root shot!
-   - ATURAN KERAS ANTI-FOOTAGE-ASAL: DILARANG meminjam aset yang tidak sesuai konteks topik hanya karena sudah tersedia! Setiap objek visual WAJIB sesuai dengan isi kalimat.
-   - Topik AVIASI: gunakan `RUNWAY`, `AIRLINER` (bila adegan terbang membuang bahan bakar di udara, set `"kwargs":{{"flying":true,"fuel_dump":true}}` + `"actors":[]` pada 2-3 shot udara saja), `LANDING_GEAR` (anim `{{"type":"touchdown"}}`), `AIRCRAFT_TIRE` (boleh tambah `"kwargs":{{"cutaway":true}}`), `HANGAR_BAY`, `NITROGEN_CART`, `MISSION_CONTROL`.
-   - Topik BULAN / ORBIT / GERHANA / ASTRONOMI BUMI-BULAN: WAJIB gunakan `MOON`, `EARTH_MOON_SYSTEM`, `EARTH`, `STARFIELD` (DILARANG memakai `ISS_HYGIENE_BAY`, `SPACE_STATION`, `MISSION_CONTROL`).
-   - Topik KAPAL INDUK / KETAPEL ELEKTROMAGNETIK / ANGKATAN LAUT: gunakan `CARRIER_DECK` (`"kwargs":{{"mode":"deck"}}` atau `"mode":"console"`), `PROCEDURAL_PROP` (`"kwargs":{{"archetype":"EMALS_TRACK"}}`), dan `MISSION_CONTROL`.
-   - Topik STASIUN ISS / KAPSUL ASTRONOT: gunakan `SPACE_STATION`, `CAPSULE`, `ISS_HYGIENE_BAY`, `EARTH`, `STARFIELD` HANYA jika topiknya memang membahas ISS/kapsul/stasiun antariksa.
-   - Topik SAINS/TEKNIK/UMUM LAIN (atau objek khusus yang belum ada di registry): WAJIB pakai `PROCEDURAL_PROP` dengan `archetype` yang tepat (`TURBINE_ENGINE|SUBMARINE|VOLCANO|ROCKET_BOOSTER|REACTOR_CORE|BATTERY_CELL|EMALS_TRACK|ICE_CRYSTAL|SCIENCE_PRISM`) ATAU rakit model prosedural spesifik konteks yang **DETAIL (8–12 parts)** lewat custom `"parts":[{{"shape":"cylinder|cube|sphere|cone|torus","pos":[x,y,z],"rot":[rx,ry,rz],"scale":[sx,sy,sz],"token":"livery_gold|metal_hull|emissive_cyan|emissive_warm|aircraft_white|livery_red","anim":"spin|pulse"}}]` — **WAJIB sertakan konteks dudukan/induk fisiknya** (misal komponen mesin menempel di sayap/rangka, katup menempel di pipa, bukan benda telanjang melayang atau berdiri sendirian tanpa konteks). JANGAN PERNAH memakai `MISSION_CONTROL` atau `ISS_HYGIENE_BAY` sebagai pelarian!
-   - Boleh tambahkan `"infographics": [{{"type":"flow_arrow","start":[x0,y0,z0],"end":[x1,y1,z1],"token":"livery_gold"}}]` untuk panah aliran udara/gaya/tekanan 3D!
-   - Set darat/hangar (`RUNWAY`, `HANGAR_BAY`, `MISSION_CONTROL`) letakkan pada pos [0,0,0]. Jangan ulangi aset hero yang sama >2 shot berturut-turut!
-8. "actors": pilih role dari {roles_list} (aviasi: `CAPTAIN`, `COPILOT`, `MECHANIC`, `GROUND_CREW`, `ATC`; antariksa: `ASTRONAUT`, `ASTRONAUT_IVA`, `CONTROLLER`; topik umum: `MECHANIC`, `CAPTAIN`, `PASSENGER_A`), action dari ["idle","float","talk","operate","point","react","walk","run"], opsional `"beat_action":"react|point"`, minimal 75% shot memiliki actor!
+GAYA KOMUNIKASI VOICEOVER (ASIK, CERDAS, TIDAK KAKU & TIDAK KEKANAK-KANAKAN):
+- Bicara seperti **kreator YouTube edukasi populer (gaya Kok Bisa / Kurzgesagt Indonesia)** — santai, mengalir, bikin penasaran, dan enak didengar remaja maupun dewasa!
+- DILARANG menggunakan sapaan kekanak-kanakan seperti *"Halo teman-teman!"*, *"adik-adik"*, *"lho!"* berlebihan, atau perumpamaan bayi. Langsung buka dengan hook pertanyaan/fakta yang tajam!
+- Jelaskan mekanisme sains dengan bahasa lisan yang jernih, analogi sehari-hari yang cerdas, dan kalimat padat (10-15 kata/shot).
 
-Kembalikan JSON object valid dengan struktur:
+API THREE.JS DIORAMA STAGE YANG TERSEDIA DI `setup_js(stage, THREE)` & `update_js(stage, THREE, t, p)`:
+- `stage.scene`, `stage.camera`, `stage.u = {{}}` (simpan referensi mesh yang mau dianimasikan di `stage.u`).
+- `stage.mat(hexColor, {{roughness, metalness, opacity}})` & `stage.glowMat(hexColor, intensity, opacity)` — GUNAKAN WARNA CERAH & KONTRAS RAMAH ANAK (kuning `#facc15`, biru langit `#38bdf8`, oranye `#fb923c`, hijau segar `#4ade80`, merah coral `#fb7185`, ungu `#a78bfa`).
+- `stage.roundedBox(w, h, d, radius, hexColor, opts)` -> mengembalikan THREE.Mesh halus dengan bevel.
+- `stage.addGlobe({{radius:1.65, x:0, y:1.45, z:0, rotY:0, tiltDeg:23.4}})` -> bola Bumi 3D dengan benua & atmosfer.
+- `stage.addGreatCircleRoute(globe, lat1, lon1, lat2, lon2, {{color:'#f5b82e', progress:1.0, showPlane:true}})` -> jalur lengkung lingkaran besar 3D + miniatur pesawat terbang!
+- `stage.addFlatMapBoard({{width:4.0, height:2.2, x:0, y:1.6, z:0, tiltX:-10, rotY:0}})` -> papan peta datar dunia Mercator 3D.
+- `stage.addFlatMapRoute(board, lat1, lon1, lat2, lon2, {{curved:true|false, color:'#f5b82e'|'#ef4444'}})` -> garis rute di peta datar (curved:true melengkung ke kutub, curved:false garis lurus).
+- `stage.addAirliner({{x:0, y:0.69, z:0, scale:0.85, rotY:0, pitch:0, roll:0, gearDown:true}})` -> pesawat komersial 3D lengkap (sayap, winglet merah, 2 turbofan, ekor).
+- `stage.addSun({{x:0, y:1.75, z:0, radius:1.15}})` -> Matahari 3D bersinar hangat dengan sinar korona berputar otomatis!
+- `stage.addRainbowArc({{x:0, y:0.75, z:0, radius:1.85}})` -> Pelangi 3D 6-warna cerah!
+- `stage.addMolecule({{x:0, y:1.6, z:0, scale:1.1, color:'#38bdf8'}})` -> Molekul gas/atom 3D berputar dengan ikatan jelas!
+- `stage.addRocket({{x:0, y:1.75, z:0, scale:1.0}})` -> Roket 3D lucu merah-putih dengan jendela bulat & api pendorong menyala!
+- `stage.addSparkles(22, '#fde047')` -> partikel kilau 3D melayang hidup untuk kedalaman visual!
+- `stage.addCharacter({{role:'pilot'|'astronaut'|'mechanic'|'scientist', x:-1.2, y:0, z:1.3, rotY:25, scale:0.95, pose:'point'|'talk'|'wave'|'walk'|'float'}})` -> avatar 3D blocky khas **Roblox Classic (R6/R15)** dengan kepala silinder kuning, wajah klasik Roblox, bahu studs, dan animasi hidup! (HADIRKAN avatar Roblox di minimal 50% shot sebagai pemandu visual!).
+- `stage.addArrow3D([x1,y1,z1], [x2,y2,z2], hexColor, radius)` -> panah vektor/gaya/aliran udara 3D menyala.
+- `stage.addClouds(count, yBase, spread)` & `stage.addTrees([[x,z,scale], ...])`
+- `stage.onHUD((ctx, W, H) => {{ ... }})` -> menggambar diagram vektor 2D bersih di atas layar (garis putus-putus, panah, ilustrasi perbandingan sederhana — HINDARI rumus matematika rumit). Area aman Y=340..1240!
+- Boleh & DIANJURKAN merakit objek 3D khusus topik apapun langsung memakai `new THREE.Mesh(...)`, `new THREE.Group()`, `CylinderGeometry`, `SphereGeometry`, `TorusGeometry`, `ConeGeometry`, `stage.roundedBox(...)` agar 100% sesuai kalimat (misal bola jeruk, lubang hitam warna-warni, satelit lucu, roket, gunung berapi, ban pesawat, dll)!
+
+ATURAN KERAS ANTI-BOHONG, BAHASA & VISUAL:
+1. BAHASA INDONESIA 100% WAJIB: Semua `narration` dan `badges` WAJIB Bahasa Indonesia lisan yang ceria, santai, dan mudah dipahami anak-anak. DILARANG menyelipkan kalimat Inggris, tanda kurung `()`, kurung siku `[]`, atau kutipan daftar pustaka!
+2. HANYA sebutkan angka/tanggal/persen yang ADA di FAKTA TERVERIFIKASI atau Judul/Detail user. Jika tidak ada angka di sumber, jelaskan prosesnya secara kualitatif.
+3. Buat PERSIS {n_shots} shot, total kata seluruh narration {word_min}-{word_max} kata (10-15 kata/shot). Tandai 1-2 frasa kunci per shot dengan *bintang* (contoh: *lingkaran besar*).
+4. `badges`: array 1-2 pill singkat KAPITAL maks 24 huruf berawalan `"» "` (info) atau `"! "` (kejutan/kontras), contoh `["» RUTE MELENGKUNG", "! PETA DATAR MENIPU"]`.
+5. `env`: pilih latar belakang kaya yang 100% cocok dengan shot: `"airport"` (bandara cerah lengkap terminal, menara ATC, pohon, awan, landasan), `"globe_space"` (luar angkasa berbintang cerah), `"deep_space"` (antariksa), `"ocean_coast"` (pantai & ombak laut), atau `"science_lab"` (panggung sains biru cerah bercincin cahaya).
+6. FRAMING PORTRAIT 9:16 & ANTI-KOSONG (PENTING): FOV vertikal 52 derajat. Gunakan `camera_pos` sekitar `[x, 1.8..3.0, 7.8..9.5]` dan `camera_look` sekitar `[0, 1.2..1.6, 0]`. **WAJIB taruh minimal 1 objek 3D HERO BERUKURAN BESAR (radius/tinggi >= 1.4 meter) tepat di sekitar tengah `[0, 1.4, 0]`** pada SETIAP shot agar tidak pernah ada layar kosong/sepi (jangan cuma panah tipis atau bola mini)!
+7. SETIAP SHOT HARUS BERBEDA VISUALNYA: dilarang mengulang `setup_js` yang identik. Setiap `update_js` wajib menggerakkan objek di `stage.u` secara halus dengan `p` (0..1) atau `t` (detik lokal) agar selalu hidup & dinamis.
+8. KODE JS HARUS VALID & BERSIH: dilarang memakai variabel tak terdefinisi, dilarang memakai `await`/`import`, gunakan sintaks ES6 standar.
+
+Kembalikan JSON object valid:
 {{
   "title": "{title}",
-  "version": "3.0.0",
+  "version": "4.0.0",
+  "engine": "html5_threejs",
   "watermark": "Doyanbelajar1",
   "outro_cta": {str(bool(outro_cta)).lower()},
   "target_duration": {float(target_duration)},
-  "shots": [ ... ]
+  "shots": [
+    {{
+      "id": "shot_01",
+      "duration": 4.2,
+      "narration": "Kalimat Bahasa Indonesia dengan *frasa kunci* yang jelas.",
+      "badges": ["» LABEL UTAMA"],
+      "env": "science_lab",
+      "dusk": false,
+      "camera_pos": [0, 2.2, 8.8],
+      "camera_look": [0, 1.35, 0],
+      "setup_js": "const g = stage.addGlobe({{radius:1.6, y:1.45}}); stage.u.g = g;",
+      "update_js": "if (stage.u.g) stage.u.g.rotation.y = p * 0.6;"
+    }}
+  ]
 }}"""
             try:
-                cand = self._gemini_json(prompt, timeout=90)
-                if isinstance(cand, dict) and isinstance(cand.get("shots"), list) and len(cand["shots"]) >= 8:
+                cand = self._gemini_json(prompt, timeout=110)
+                if isinstance(cand, dict) and isinstance(cand.get("shots"), list) and len(cand["shots"]) >= 6:
                     sb = cand
-            except Exception:
+            except Exception as e:
+                if log_cb:
+                    log_cb(f"Peringatan Gemini storyboard ({e}), menggunakan generator HTML 3D cadangan.")
                 sb = None
 
         if sb is None:
             fb_facts = ([research_data["details"]] if research_data.get("details") else []) + research_data.get("facts", [])
-            sb = self._fallback_v3_storyboard(title, fb_facts, n_shots, target_duration)
+            sb = self._fallback_html3d_storyboard(title, fb_facts, n_shots, target_duration)
 
-        # Fact-Check Pass + Hard Indonesian Language Gate + Build-First Custom 3D Asset Gate
+        # Fact-Check Pass + Hard Indonesian Language Gate + Schema Normalization
         sb = self._verify_and_ground_claims(sb, research_data)
-        sb = self._sanitize_storyboard_v3(sb, assets_list, roles_list)
+        sb = self._sanitize_html3d_storyboard(sb, title, target_duration)
         sb = self._ensure_indonesian_storyboard(sb, title)
-        sb = self._build_missing_custom_assets(sb, title, research_data.get("details", ""), log_cb=log_cb, progress_cb=progress_cb)
 
-        # Laporkan jika pipeline membuat aset 3D prosedural baru (anti-aset-asal)
-        proc_desc = []
-        for s in sb.get("shots", []):
-            for a in s.get("assets", []):
-                if a.get("id") == "PROCEDURAL_PROP":
-                    kw = a.get("kwargs") or {}
-                    if isinstance(kw.get("parts"), list) and kw["parts"]:
-                        proc_desc.append(f"custom 3D ({len(kw['parts'])} parts)")
-                    elif kw.get("archetype"):
-                        proc_desc.append(str(kw["archetype"]))
-        if proc_desc:
-            uniq = ", ".join(dict.fromkeys(proc_desc))
-            msg = f"Sedang membuat aset 3D baru (prosedural): {uniq} untuk topik '{title}'"
-            if progress_cb:
-                progress_cb(22, msg)
-            if log_cb:
-                log_cb(msg)
-        sb = self._save_new_procedural_assets(sb, title, log_cb=log_cb)
+        sb["version"] = "4.0.0"
+        sb["engine"] = "html5_threejs"
         sb["watermark"] = "Doyanbelajar1"
         sb["outro_cta"] = bool(outro_cta)
 
@@ -556,13 +552,142 @@ Kembalikan JSON object valid dengan struktur:
             json.dump(sb, f, indent=2, ensure_ascii=False)
 
         script_txt = "\n".join(
-            f"[{s['id']}] ({s['label_events'][0]['text']}) {s['narration'].replace('*', '')}"
+            f"[{s['id']}] ({(s.get('badges') or ['ADEGAN'])[0]}) {s['narration'].replace('*', '')}"
             for s in sb["shots"]
         )
         with open(os.path.join(job_dir, "script.txt"), "w", encoding="utf-8") as f:
             f.write(script_txt)
 
+        if log_cb:
+            log_cb(f"Storyboard Generatif HTML5 Three.js siap ({len(sb['shots'])} shot 3D kustom).")
         return sb_path
+
+    def _sanitize_html3d_storyboard(self, sb: dict, title: str, target_duration: int) -> dict:
+        allowed_envs = {"airport", "globe_space", "deep_space", "ocean_coast", "science_lab"}
+        shots = sb.get("shots") or []
+        per_dur = round(float(target_duration) / max(1, len(shots)), 2)
+        for idx, s in enumerate(shots, 1):
+            s["id"] = s.get("id") or f"shot_{idx:02d}"
+            try:
+                s["duration"] = max(2.2, min(7.0, float(s.get("duration", per_dur))))
+            except Exception:
+                s["duration"] = per_dur
+            nar = str(s.get("narration") or "").strip()
+            nar = re.sub(r"\([^)]*\)|\[[^\]]*\]", "", nar)
+            nar = re.sub(r"\s{2,}", " ", nar).strip()
+            s["narration"] = nar or f"Penjelasan ilmiah mengenai *{title}*."
+
+            raw_badges = s.get("badges")
+            clean_badges = []
+            if isinstance(raw_badges, list):
+                for b in raw_badges[:2]:
+                    txt = str(b).strip()
+                    if not txt:
+                        continue
+                    prefix = "! " if txt.startswith("!") else "» "
+                    body = re.sub(r"^[»!]+\s*", "", txt).strip()[:26].upper()
+                    if len(body) >= 3:
+                        clean_badges.append(prefix + body)
+            if not clean_badges:
+                hl = re.findall(r"\*([^*]+)\*", s["narration"])
+                lbl = (hl[0] if hl else title)[:24].upper()
+                clean_badges = ["» " + lbl]
+            s["badges"] = clean_badges
+            # Keep label_events synced for backward compatibility with tts_gemini/qa_video
+            s["label_events"] = [{"at": 0.0, "text": re.sub(r"^[»!]+\s*", "", clean_badges[0])}]
+
+            env = str(s.get("env") or "science_lab").strip().lower()
+            s["env"] = env if env in allowed_envs else "science_lab"
+            s["dusk"] = bool(s.get("dusk", False))
+
+            cpos = s.get("camera_pos")
+            if not (isinstance(cpos, list) and len(cpos) == 3):
+                s["camera_pos"] = [0.0, 2.2, 8.8]
+            else:
+                s["camera_pos"] = [float(x) for x in cpos]
+            clook = s.get("camera_look")
+            if not (isinstance(clook, list) and len(clook) == 3):
+                s["camera_look"] = [0.0, 1.35, 0.0]
+            else:
+                s["camera_look"] = [float(x) for x in clook]
+
+            s["setup_js"] = str(s.get("setup_js") or "").strip()
+            s["update_js"] = str(s.get("update_js") or "").strip()
+            # Track character presence & asset tags for qa_video.py metrics
+            has_char = "addCharacter" in s["setup_js"]
+            s["actors"] = [{"role": "PRESENTER"}] if has_char else []
+            s["assets"] = [{"id": f"HTML3D_{s['env'].upper()}_{idx:02d}"}]
+        sb["shots"] = shots
+        return sb
+
+    def _fallback_html3d_storyboard(self, title: str, facts: list, n_shots: int, target_duration: int) -> dict:
+        """Offline-safe HTML5 Three.js storyboard strictly in Bahasa Indonesia."""
+        fact_pool = []
+        for f in facts:
+            for sent in re.split(r"(?<=[.!?])\s+", f):
+                sent = sent.strip()
+                if not sent or self._is_english_text(sent):
+                    continue
+                if any(b in sent.lower() for b in ("==", "rujukan", "referensi", "et al", "ibid", "(", ")", "[", "]")):
+                    continue
+                w = sent.split()
+                if 6 <= len(w) <= 18:
+                    fact_pool.append(sent if sent[-1] in ".!?" else sent + ".")
+
+        tc = self._classify_topic(title)
+        is_route = self._has_kw(title, ("peta", "melengkung", "rute", "mercator", "lingkaran besar", "geodesik"))
+        shots = []
+        per_dur = round(float(target_duration) / max(1, n_shots), 2)
+        for idx in range(n_shots):
+            if idx == 0:
+                t_c = title.strip()
+                nar = t_c if t_c.endswith("?") else f"Kenapa fenomena *{t_c}* bisa terjadi secara ilmiah?"
+            elif idx == n_shots - 1:
+                nar = "Begitulah hukum *geometri* dan fisika bekerja nyata di sekitar kita."
+            elif idx - 1 < len(fact_pool):
+                nar = fact_pool[idx - 1]
+            else:
+                nar = "Fenomena ilmiah ini bekerja presisi mengikuti prinsip *fisika* yang terukur."
+
+            if is_route or (tc["is_av"] and idx % 3 == 1):
+                if idx % 3 == 0:
+                    env = "science_lab"
+                    setup_js = "const b = stage.addFlatMapBoard({y:1.65}); stage.addFlatMapRoute(b, -6.2, 106.8, 35.7, 139.7, {curved:true, color:'#f5b82e'}); stage.addFlatMapRoute(b, -6.2, 106.8, 35.7, 139.7, {curved:false, color:'#ef4444'}); stage.addCharacter({role:'pilot', x:-1.25, z:1.4, rotY:24, pose:'point'}); stage.u.b = b;"
+                    update_js = "stage.u.b.rotation.y = Math.sin(p * Math.PI) * 0.14;"
+                elif idx % 3 == 1:
+                    env = "globe_space"
+                    setup_js = "stage.u.g = stage.addGlobe({radius:1.65, y:1.45, rotY:-0.8}); stage.addGreatCircleRoute(stage.u.g, -6.2, 106.8, 37.6, -122.4, {progress:1.0, showPlane:true});"
+                    update_js = "stage.u.g.rotation.y = p * 0.55;"
+                else:
+                    env = "airport"
+                    setup_js = "stage.u.jet = stage.addAirliner({x:0, y:0.69, z:0.2, scale:0.85, gearDown:true}); stage.addCharacter({role:'pilot', x:-1.4, z:1.6, rotY:25, pose:'talk'});"
+                    update_js = "stage.u.jet.position.z = 0.2 - p * 1.4;"
+            elif tc["is_space"]:
+                env = "globe_space"
+                setup_js = "stage.u.g = stage.addGlobe({radius:1.65, y:1.45, tiltDeg:23.4}); stage.addCharacter({role:'astronaut', x:-1.35, y:0.15, z:1.4, rotY:25, pose:'float'});"
+                update_js = "stage.u.g.rotation.y = p * 0.7;"
+            elif tc["is_av"]:
+                env = "airport"
+                setup_js = "stage.u.jet = stage.addAirliner({x:0, y:0.69, z:0.4, scale:0.85, gearDown:true}); stage.addCharacter({role:'mechanic', x:-1.45, z:1.6, rotY:26, pose:'point'});"
+                update_js = "stage.u.jet.position.z = 0.4 - p * 1.6;"
+            else:
+                env = "science_lab"
+                setup_js = "stage.u.g = stage.addGlobe({radius:1.5, x:0.35, y:1.45}); stage.addCharacter({role:'scientist', x:-1.3, z:1.3, rotY:25, pose:'point'});"
+                update_js = "stage.u.g.rotation.y = p * 0.6;"
+
+            shots.append({
+                "id": f"shot_{idx+1:02d}",
+                "duration": per_dur,
+                "narration": nar,
+                "badges": [f"» {title[:22].upper()}"],
+                "env": env,
+                "dusk": (idx % 2 == 1),
+                "camera_pos": [0.0, 2.2, 8.8],
+                "camera_look": [0.0, 1.35, 0.0],
+                "setup_js": setup_js,
+                "update_js": update_js,
+            })
+        return {"title": title, "version": "4.0.0", "engine": "html5_threejs", "target_duration": float(target_duration), "shots": shots}
 
     def _ensure_indonesian_storyboard(self, sb: dict, title: str) -> dict:
         """Hard gate: translates or replaces any English narration/labels so 100% of video text is Bahasa Indonesia."""
@@ -1408,107 +1533,83 @@ Kembalikan JSON object valid dengan struktur:
         return res.returncode == 0 and os.path.exists(os.path.join(job_dir, "narration_master.wav"))
 
     # -------------------------------------------------------------------------
-    # FASE 4: 3D PREVIEW SHEET
+    # FASE 4: HTML5 THREE.JS PREVIEW SHEET + AUTO-REPAIR JS
     # -------------------------------------------------------------------------
-    def render_preview(self, sb_path: str, job_dir: str) -> str:
-        blender_exe = find_blender_exe()
-        thumbs_dir = os.path.join(job_dir, "preview_thumbs")
-        sheet_png = os.path.join(job_dir, "preview_sheet.png")
-        r_cli = os.path.join(ENGINE_DIR, "render_preview_sheet.py")
-        s_cli = os.path.join(ENGINE_DIR, "stitch_preview.py")
-        br = subprocess.run([blender_exe, "-b", "--python-exit-code", "1", "-P", r_cli, "--", sb_path, thumbs_dir], capture_output=True, text=True, cwd=HERE)
-        if br.returncode != 0:
-            print("[preview blender error]", (br.stderr or br.stdout)[-400:])
-        subprocess.run([self.py_exe, s_cli, sb_path, thumbs_dir, sheet_png], capture_output=True, cwd=HERE)
-        return sheet_png if os.path.exists(sheet_png) else ""
-
-    # -------------------------------------------------------------------------
-    # FASE 5: PARALLEL BLENDER RENDER -> OVERLAY -> QA -> CLEANUP
-    # -------------------------------------------------------------------------
-    def _inject_word_beats(self, sb_path: str, words_path: str):
-        """Sync shot beat_frame to exact high-impact spoken word timestamps from words_master.json."""
-        if not os.path.exists(words_path) or not os.path.exists(sb_path):
-            return
+    def _repair_broken_shot_js(self, sb_path: str, shot_errors: list) -> bool:
+        if not shot_errors or not self.env.get("GEMINI_API_KEY"):
+            return False
+        sb = json.load(open(sb_path, "r", encoding="utf-8"))
+        err_map = {e.get("id"): e.get("error") for e in shot_errors if isinstance(e, dict) and e.get("id")}
+        broken = {
+            s["id"]: {"narration": s.get("narration"), "env": s.get("env"), "setup_js": s.get("setup_js"), "update_js": s.get("update_js"), "error": err_map[s["id"]]}
+            for s in sb.get("shots", []) if s.get("id") in err_map
+        }
+        if not broken:
+            return False
+        prompt = (
+            f"Perbaiki kode JavaScript Three.js (DioramaStage) berikut yang mengalami error saat dieksekusi di browser:\n"
+            f"{json.dumps(broken, ensure_ascii=False)}\n"
+            f"Gunakan hanya API valid: stage.scene, stage.camera, stage.u, stage.mat, stage.glowMat, stage.roundedBox, "
+            f"stage.addGlobe, stage.addGreatCircleRoute, stage.addFlatMapBoard, stage.addFlatMapRoute, stage.addAirliner, "
+            f"stage.addCharacter, stage.addArrow3D, stage.onHUD, dan THREE.*\n"
+            f'Kembalikan JSON object mapping id -> {{"setup_js": "...", "update_js": "..."}}.'
+        )
         try:
-            sb = json.load(open(sb_path, "r", encoding="utf-8"))
-            wdata = json.load(open(words_path, "r", encoding="utf-8"))
-            words = wdata.get("words", wdata) if isinstance(wdata, dict) else wdata
-            if not words:
-                return
-            beat_kw = ("sentuh", "gesek", "rem", "panas", "meledak", "tekan", "nitrogen", "lapisan", "aliran", "melayang", "semprot", "hisap", "kecepatan", "km", "260", "200")
-            t_cur = 0.0
-            for s in sb.get("shots", []):
-                dur = float(s.get("duration", 4.0))
-                t0, t1 = t_cur, t_cur + dur
-                total_f = max(12, int(round(dur * 30.0)))
-                in_win = [w for w in words if t0 + 0.25 <= float(w.get("start", 0)) <= t1 - 0.35]
-                hit = next((w for w in in_win if any(k in str(w.get("word", w.get("text", ""))).lower() for k in beat_kw)), None)
-                if not hit and in_win:
-                    hit = in_win[len(in_win) // 2]
-                if hit:
-                    rel_f = int(round((float(hit["start"]) - t0) * 30.0))
-                    s["beat_frame"] = max(8, min(total_f - 8, rel_f))
-                    s["beat_word"] = str(hit.get("word", hit.get("text", "")))
-                t_cur = t1
-            with open(sb_path, "w", encoding="utf-8") as f:
-                json.dump(sb, f, indent=2, ensure_ascii=False)
+            fixes = self._gemini_json(prompt, timeout=45)
+            if isinstance(fixes, dict):
+                changed = False
+                for s in sb.get("shots", []):
+                    fx = fixes.get(s.get("id"))
+                    if isinstance(fx, dict):
+                        if isinstance(fx.get("setup_js"), str):
+                            s["setup_js"] = fx["setup_js"].strip()
+                            changed = True
+                        if isinstance(fx.get("update_js"), str):
+                            s["update_js"] = fx["update_js"].strip()
+                            changed = True
+                if changed:
+                    with open(sb_path, "w", encoding="utf-8") as f:
+                        json.dump(sb, f, indent=2, ensure_ascii=False)
+                    return True
         except Exception:
             pass
+        return False
 
+    def render_preview(self, sb_path: str, job_dir: str) -> str:
+        sheet_png, errs = html3d_renderer.validate_and_render_preview(sb_path, job_dir)
+        if errs:
+            print(f"[html3d preview] {len(errs)} shot JS error(s) detected, auto-repairing...", errs[:2])
+            if self._repair_broken_shot_js(sb_path, errs):
+                sheet_png, errs2 = html3d_renderer.validate_and_render_preview(sb_path, job_dir)
+                if errs2:
+                    print(f"[html3d preview] {len(errs2)} shot(s) used safe fallback.")
+        return sheet_png if sheet_png and os.path.exists(sheet_png) else ""
+
+    # -------------------------------------------------------------------------
+    # FASE 5: HTML5 THREE.JS WEBGL STREAM -> FFMPEG 1080x1920 -> QA
+    # -------------------------------------------------------------------------
     def render_video(self, sb_path: str, job_dir: str, out_mp4: str, render_size: str = "540x960", log_cb=None, progress_cb=None) -> bool:
-        self._inject_word_beats(sb_path, os.path.join(job_dir, "words_master.json"))
-        blender_exe = find_blender_exe()
-        build_cli = os.path.join(ENGINE_DIR, "blender", "build_scene.py")
-        overlay_cli = os.path.join(ENGINE_DIR, "overlay.py")
-        frames_dir = os.path.join(job_dir, "frames")
-        os.makedirs(frames_dir, exist_ok=True)
+        words_path = os.path.join(job_dir, "words_master.json")
+        audio_wav = os.path.join(job_dir, "narration_master.wav")
         os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
 
-        shots = json.load(open(sb_path, "r", encoding="utf-8")).get("shots", [])
-        n_shots = max(1, len(shots))
-        done_count = 0
-
-        def run_shot(idx: int):
-            nonlocal done_count
-            proc = subprocess.run(
-                [blender_exe, "-b", "--python-exit-code", "1", "-P", build_cli, "--", sb_path, frames_dir, render_size, "30", str(idx)],
-                capture_output=True, text=True, cwd=HERE
-            )
-            shot_pngs = glob.glob(os.path.join(frames_dir, f"shot_{idx:02d}", "*.png"))
-            rc = proc.returncode if shot_pngs else (proc.returncode or 1)
-            done_count += 1
-            pct = 45 + int(43 * done_count / n_shots)
-            if progress_cb:
-                progress_cb(pct, f"Render Blender 3D ({done_count}/{n_shots} shot)")
-            if log_cb:
-                if rc != 0:
-                    err_tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-3:]
-                    log_cb(f"ERROR Blender Shot {idx} (code {rc}, {len(shot_pngs)} frames): {' | '.join(err_tail)}")
-                else:
-                    log_cb(f"Blender Shot {idx} selesai ({done_count}/{n_shots}, {len(shot_pngs)} frame).")
-            return rc
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-            codes = list(ex.map(run_shot, range(1, n_shots + 1)))
-        if any(codes):
-            if log_cb:
-                log_cb("GAGAL: Ada shot Blender yang error/kosong. Produksi dihentikan agar tidak menghasilkan video hitam.")
-            return False
-
-        if progress_cb:
-            progress_cb(90, "Komposit Overlay 1080p, Watermark Doyanbelajar1 & Audio")
-        if log_cb:
-            log_cb("Mengomposit overlay 1080x1920, watermark Doyanbelajar1 & audio mastering...")
-        ov = subprocess.run(
-            [self.py_exe, overlay_cli, sb_path, frames_dir, "-o", out_mp4, "--size", "1080x1920", "--fps", "30"],
-            capture_output=True, text=True, cwd=HERE
+        ok = html3d_renderer.render_mp4(
+            sb_path=sb_path,
+            words_path=words_path,
+            audio_wav=audio_wav,
+            out_mp4=out_mp4,
+            render_size=render_size,
+            fps=30,
+            log_cb=log_cb,
+            progress_cb=progress_cb,
         )
-        if ov.returncode != 0 or not os.path.exists(out_mp4):
+        if not ok or not os.path.exists(out_mp4):
+            if log_cb:
+                log_cb("GAGAL: Render HTML5 Three.js -> FFmpeg tidak menghasilkan file MP4 valid.")
             return False
 
         if progress_cb:
             progress_cb(95, "Verifikasi QA Video & Audio")
-        words_path = os.path.join(job_dir, "words_master.json")
         qa_json_path = os.path.join(job_dir, "qa.json")
         qa = qa_video.run_qa(out_mp4, sb_path, words_path, out_json=qa_json_path)
         self._write_qa_md(job_dir, qa)
@@ -1517,9 +1618,14 @@ Kembalikan JSON object valid dengan struktur:
                 log_cb("GAGAL QA: Video terdeteksi gelap/kosong (luminance_p95 < 0.08).")
             return False
 
-        # Auto-clean heavy intermediate frame dumps to keep disk clean
-        shutil.rmtree(frames_dir, ignore_errors=True)
-        shutil.rmtree(os.path.join(job_dir, "preview_thumbs"), ignore_errors=True)
+        # Auto-clean heavy intermediate TTS/SFX audio dumps (keep narration_master.wav for Live 3D playback)
+        for pat in ("narration_dry.wav", "narration_tempo.wav", "narration_vo_dsp.wav", "narration_premaster.wav", "vo_chunk_*.wav", "*.browser.log"):
+            for fp in glob.glob(os.path.join(job_dir, pat)):
+                try:
+                    os.remove(fp)
+                except Exception:
+                    pass
+        shutil.rmtree(os.path.join(job_dir, "audio"), ignore_errors=True)
         return True
 
     def _write_qa_md(self, job_dir: str, qa: dict):
