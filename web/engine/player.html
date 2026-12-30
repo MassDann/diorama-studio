@@ -98,7 +98,7 @@
       }
 
       const isSw = qs.get("sw") === "1";
-      const stage = new window.DioramaStage(1080, 1920, { shadowSize: isSw ? 1024 : 2048 });
+      const stage = new window.DioramaStage(1080, 1920, { swMode: isSw, shadowSize: isSw ? 512 : 2048 });
       if (scale < 0.99) {
         // Internal WebGL lower resolution for fast 540p mode while keeping animations, Box3 physics & 2D HUD 100% active at 1080x1920!
         const rw = Math.round(1080 * scale), rh = Math.round(1920 * scale);
@@ -525,7 +525,7 @@
           for (let f = 0; f < totalFrames; f++) {
             const t = f / fps;
             const outC = renderAtTime(t);
-            const jpgBytes = dataUrlToBytes(outC.toDataURL("image/jpeg", 0.90));
+            const jpgBytes = dataUrlToBytes(outC.toDataURL("image/jpeg", 0.86));
             batch.push(jpgBytes);
             batchLen += jpgBytes.byteLength;
             if (batch.length >= 12) await flushBatch();

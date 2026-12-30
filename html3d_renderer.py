@@ -252,7 +252,7 @@ async def _async_capture_mp4(
     ensure_ffmpeg()
     done_ev = asyncio.Event()
     is_ci = str(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS") or "").lower() == "true"
-    scale = 0.55 if "540" in str(render_size) else (0.72 if is_ci else 1.0)
+    scale = 0.50 if ("540" in str(render_size) or is_ci) else 1.0
     state = {"frames": 0, "total": 1, "ok": False, "errors": []}
 
     os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
@@ -325,7 +325,7 @@ async def _async_capture_mp4(
             pct = 46 + int(46 * f_cnt / tot)
             elapsed = max(0.1, time.time() - t0)
             spd = f_cnt / elapsed
-            if log_cb and (f_cnt >= tot or f_cnt % (fps * 4) < cnt):
+            if log_cb and (f_cnt >= tot or f_cnt % (fps * (2 if is_ci else 4)) < cnt):
                 log_cb(f"Progress Three.js: {f_cnt}/{tot} frame ({spd:.1f} fps)")
             if progress_cb:
                 progress_cb(min(93, pct), f"Render HTML5 Three.js 3D ({f_cnt}/{tot} frame • {spd:.0f} fps)")
@@ -367,8 +367,20 @@ async def _async_capture_mp4(
     dbg_log = out_mp4 + ".browser.log"
     proc, tmp_prof, err_dst = _spawn_headless_browser(url, debug_log=dbg_log)
     try:
-        # Allow generous timeout for CPU SwiftShader cloud runners (up to 25 minutes)
-        await asyncio.wait_for(done_ev.wait(), timeout=1500.0)
+        # Poll done_ev every 1s so a crashed browser fails immediately instead of hanging 25 min!
+        deadline = time.time() + 1500.0
+        while not done_ev.is_set():
+            if proc.poll() is not None and not done_ev.is_set():
+                if log_cb:
+                    log_cb(f"Browser capture berhenti tak terduga (rc={proc.returncode}).")
+                break
+            rem = deadline - time.time()
+            if rem <= 0:
+                raise asyncio.TimeoutError()
+            try:
+                await asyncio.wait_for(done_ev.wait(), timeout=min(1.0, rem))
+            except asyncio.TimeoutError:
+                pass
     finally:
         _kill_browser(proc, tmp_prof, err_dst)
         try:
@@ -392,7 +404,13 @@ async def _async_capture_mp4(
         os.remove(tmp_mp4)
     if log_cb:
         err_tail = (ff_err.decode("utf-8", errors="ignore") if ff_err else "")[-300:]
-        log_cb(f"GAGAL Render Three.js/FFmpeg (frames={state['frames']}/{state['total']}, rc={ff_proc.returncode}): {err_tail}")
+        blog_tail = ""
+        if dbg_log and os.path.exists(dbg_log):
+            try:
+                blog_tail = open(dbg_log, "r", encoding="utf-8", errors="ignore").read()[-400:]
+            except Exception:
+                pass
+        log_cb(f"GAGAL Render Three.js/FFmpeg (frames={state['frames']}/{state['total']}, rc={ff_proc.returncode}): {err_tail} | browser={blog_tail}")
     return False
 
 

@@ -150,28 +150,29 @@
     constructor(width = 1080, height = 1920, opts = {}) {
       this.W = width;
       this.H = height;
-      this.shadowSize = (opts && opts.shadowSize) || 2048;
+      this.swMode = !!(opts && opts.swMode);
+      this.shadowSize = (opts && opts.shadowSize) || (this.swMode ? 512 : 2048);
 
       this.bgCanvas = document.createElement("canvas");
       this.bgCanvas.width = width; this.bgCanvas.height = height;
-      this.bgCtx = this.bgCanvas.getContext("2d");
+      this.bgCtx = this.bgCanvas.getContext("2d", { willReadFrequently: true });
 
-      this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !this.swMode, preserveDrawingBuffer: true });
       this.renderer.setSize(width, height, false);
       this.renderer.setPixelRatio(1);
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = this.swMode ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.08;
 
       this.hudCanvas = document.createElement("canvas");
       this.hudCanvas.width = width; this.hudCanvas.height = height;
-      this.hudCtx = this.hudCanvas.getContext("2d");
+      this.hudCtx = this.hudCanvas.getContext("2d", { willReadFrequently: true });
 
       this.outCanvas = document.createElement("canvas");
       this.outCanvas.width = width; this.outCanvas.height = height;
-      this.outCtx = this.outCanvas.getContext("2d");
+      this.outCtx = this.outCanvas.getContext("2d", { willReadFrequently: true });
 
       this.resetScene();
     }
@@ -183,8 +184,8 @@
         });
       }
       this.scene = new THREE.Scene();
-      // Studio PBR reflections on every glossy/metallic 3D object
-      this.scene.environment = getStudioEnvMap(this.renderer);
+      // Studio PBR reflections on every glossy/metallic 3D object (skipped in CPU SwiftShader mode for ~10x speedup)
+      this.scene.environment = this.swMode ? null : getStudioEnvMap(this.renderer);
       // Portrait 9:16 needs wider vertical FOV (52 deg) so globes, maps & aircraft fit cleanly with breathing room
       this.camera = new THREE.PerspectiveCamera(52, this.W / this.H, 0.1, 300);
       this.camera.position.set(0, 2.4, 9.2);
@@ -203,10 +204,10 @@
       this.bgSpec = { top: "#0b1326", mid: "#17294a", bot: "#2a3f66", stars: false, sunGlow: null };
 
       // Studio-grade 3-point lighting + crisp soft shadows
-      this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3b4863, 1.25);
+      this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3b4863, this.swMode ? 1.45 : 1.25);
       this.scene.add(this.hemiLight);
 
-      this.keyLight = new THREE.DirectionalLight(0xfff7e6, 2.45);
+      this.keyLight = new THREE.DirectionalLight(0xfff7e6, this.swMode ? 2.65 : 2.45);
       this.keyLight.position.set(6, 12, 8);
       this.keyLight.castShadow = true;
       this.keyLight.shadow.mapSize.set(this.shadowSize, this.shadowSize);
@@ -243,6 +244,18 @@
 
     mat(color, opts = {}) {
       const isTrans = opts.opacity !== undefined && opts.opacity < 1;
+      if (this.swMode) {
+        return new THREE.MeshStandardMaterial({
+          color: new THREE.Color(color),
+          roughness: opts.roughness !== undefined ? opts.roughness : 0.38,
+          metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+          transparent: isTrans,
+          opacity: opts.opacity !== undefined ? opts.opacity : 1,
+          depthWrite: isTrans ? (opts.depthWrite !== undefined ? opts.depthWrite : false) : true,
+          side: opts.side || THREE.FrontSide,
+          flatShading: !!opts.flat,
+        });
+      }
       const MatCls = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
       return new MatCls({
         color: new THREE.Color(color),
