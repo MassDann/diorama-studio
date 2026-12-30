@@ -1,0 +1,127 @@
+name: Daily Diorama Shorts Autopilot
+
+on:
+  schedule:
+    # Setiap hari pukul 08:00 WIB (01:00 UTC)
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topik kustom (kosongkan untuk mengambil antrean berikutnya dari topics_queue.json)"
+        required: false
+        default: ""
+      details:
+        description: "Sudut pandang / detail khusus (opsional)"
+        required: false
+        default: ""
+      duration:
+        description: "Target durasi detik"
+        required: false
+        default: "60"
+      privacy:
+        description: "Status upload YouTube (override YOUTUBE_PRIVACY)"
+        required: false
+        type: choice
+        options:
+          - ""
+          - private
+          - unlisted
+          - public
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-diorama-shorts
+  cancel-in-progress: false
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Pastikan FFmpeg & Chrome/Chromium tersedia
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v chromium)" >> "$GITHUB_ENV"
+          elif command -v chromium-browser >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v chromium-browser)" >> "$GITHUB_ENV"
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends chromium-browser || sudo apt-get install -y --no-install-recommends chromium
+            CHROME_FOUND=$(command -v chromium-browser || command -v chromium || true)
+            if [ -n "$CHROME_FOUND" ]; then
+              echo "CHROME_BIN=$CHROME_FOUND" >> "$GITHUB_ENV"
+            fi
+          fi
+          ffmpeg -version | head -n 1
+          echo "CHROME_BIN=${CHROME_BIN:-auto}"
+
+      - name: Install dependensi Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Jalankan produksi & publikasi otomatis
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || secrets.YOUTUBE_PRIVACY || 'private' }}
+          YOUTUBE_PUBLISH_OFFSET_HOURS: ${{ secrets.YOUTUBE_PUBLISH_OFFSET_HOURS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INPUT_TOPIC: ${{ inputs.topic }}
+          INPUT_DETAILS: ${{ inputs.details }}
+          INPUT_DURATION: ${{ inputs.duration }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_TOPIC" ]; then ARGS+=(--topic "$INPUT_TOPIC"); fi
+          if [ -n "$INPUT_DETAILS" ]; then ARGS+=(--details "$INPUT_DETAILS"); fi
+          if [ -n "$INPUT_DURATION" ]; then ARGS+=(--duration "$INPUT_DURATION"); fi
+          python -u auto_pipeline.py "${ARGS[@]}"
+
+      - name: Simpan hasil video, preview QA & ringkasan ke Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diorama-shorts-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            out/Hasil_Video/*.mp4
+            out/_jobs/*/preview_sheet.png
+            out/_jobs/*/QA_REPORT.md
+            out/_jobs/*/publish_suggestions.json
+            out/latest_run.json
+
+      - name: Perbarui status antrean topics_queue.json
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain topics_queue.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add topics_queue.json
+            git commit -m "chore(autopilot): update status antrean topik [skip ci]"
+            git push
+          else
+            echo "Tidak ada perubahan pada topics_queue.json."
+          fi

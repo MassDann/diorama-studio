@@ -1,48 +1,33 @@
-# Viral Shorts & Reels Production Rules: Senior Motion Standard
-**Gaya: 3D Visual Anatomy & Investigative Storytelling (Anatomi ID / Zack D. Films / Usaha Fantasi)**
+# Viral Shorts & Reels Production Rules — Diorama Studio v4 (HTML5 Three.js + Gemini TTS)
 
-Pedoman master terlengkap: [docs/STANDAR_PRODUKSI_VIDEO_SENIOR.md](file:///c:/Code/remo/docs/STANDAR_PRODUKSI_VIDEO_SENIOR.md)
-
----
-
-## 1. Aturan Alur Cerita (Wajib Mengalir, DILARANG Slide Cut / Section 1-2-3)
-1. **DILARANG Menampilkan Kartu Slide**:
-   - Dilarang membuat teks atau badge seperti "SECTION 01", "FAKTA 01", "FAKTA 02", "SIMULASI EDUKASI 20%".
-   - Dilarang memotong voiceover untuk membaca judul bab. Narasi harus mengalir menjadi SATU cerita dokumenter utuh dari detik awal hingga akhir.
-2. **Satu Objek Pahlawan Utama (Single Hero Subject)**:
-   - Satu objek 3D utama (misal: pesawat terbang) berevolusi secara spasial: terbang di badai -> kamera mendekat -> kulit bodi terkelupas transparan memperlihatkan sangkar Faraday dan kabin 0V -> kamera menggeser ke sayap memperlihatkan static discharger -> sambaran petir menyambar dan terbuang -> karakter memberi salam penutup.
+Dokumen ini selaras dengan aturan utama repositori di [RULE.md](file:///c:/Code/remo/RULE.md).
 
 ---
 
-## 2. Aturan Visual & Estetika (Anti "AI Slop")
-1. **DILARANG Menggunakan EMOJI Sebagai Aset Visual**:
-   - Jangan gunakan emoji (✈️, ⚡, 🛡️, ☁️, 🤖) di kanvas visual video! Semua bentuk visual wajib berupa geometri vektor SVG / CSS 3D solid dengan pencahayaan dan bayangan nyata.
-2. **Palet Warna Studio Matte**:
-   - Background: *Deep Matte Slate* (`#080C14` / `#0D111D`).
-   - Lantai: Grid perspektif isometrik bersih dengan garis teknis netral.
-   - Pencahayaan: *Softbox keylight* studio lembut di atas kepala.
-   - Aksen: Hanya warna fungsional: Emas Amber (`#F59E0B`) untuk listrik/highlight dan Hijau Zamrud (`#10B981`) untuk zona aman. Hapus semua bola neon blur berlebihan.
+## 1. Alur Cerita & Struktur Retensi YouTube Shorts
+1. **Mengalir Tanpa Kartu Bab Kaku:** Dilarang menulis teks meta seperti `"SECTION 01"`, `"HOOK"`, `"TWIST RETENSI"`, atau `"OUTRO CTA"` pada layar maupun narasi.
+2. **Tiga Titik Retensi Wajib:**
+   - **Pembuka (3 Detik Pertama):** Kalimat kontras/mengejutkan yang langsung memancing rasa penasaran.
+   - **Tengah Video:** Transisi pemicu penasaran sebelum mengungkap alasan ilmiah utama.
+   - **Penutup:** Ajakan lisan natural khas YouTube Shorts (*"Mau tahu fakta sains keren lainnya? Langsung like dan subscribe channel ini sekarang!"* — jangan menyebut nama channel di dalam narasi suara).
+3. **100% Bahasa Indonesia & Fakta Terverifikasi:** Seluruh narasi, header editorial, `addCallout3D`, dan `addDataCard3D` wajib Bahasa Indonesia bersih tanpa istilah Inggris bocor, tanpa tanda kurung `()`/`[]`, dan bersumber dari riset multi-sumber (`OpenAlex`, `arXiv`, `NASA`, `Wikipedia`).
 
 ---
 
-## 3. Aturan Karakter Stickman 3D & Kamera
-1. **Karakter 3D Hidup**:
-   - Karakter pilot/astronot berjalan nyata (*articulated walk cycle*), menunjuk komponen, membungkuk meneliti, bereaksi kaget saat kilatan petir menyambar, dan memberi salam hormat kapten di akhir.
-2. **Kamera Dinamis & Halus**:
-   - Kamera bergerak mulus (pan, dolly, subtle zoom, dan getaran kamera saat petir menyambar). Panggung 3D TIDAK BOLEH di-unmount per scene!
+## 2. Standar Mutlak Visual 3D (Zero-3D-Bug & Anti-Polos)
+1. **100% Sesuai Konteks Fisik Topik:**
+   - Jangan pernah menaruh aset yang tidak relevan dengan kalimat/topik.
+   - Perhatikan konteks induk fisik benda: mesin turbofan (`addCutawayEngine`) menempel di bawah sayap/pylon pesawat (bukan tabung telanjang di aspal); jendela kabin (`addCabinWindow`) dan kursi penumpang (`addCabinSeat`) berada di dalam `env: "cabin_interior"` (bukan di jalan aspal bandara).
+   - Jika topik baru belum memiliki helper bawaan, rakit model 3D kustom di `setup_js` dengan **minimal 10–16 sub-mesh berlapis** (`metalMat`, `glassMat`, `mat`, `glowMat`) di atas `addPedestal` atau lantai (`snapToFloor`). Sensor WebGL otomatis menolak objek polos `< 5` sub-mesh (`LOW_DETAIL_3D`).
+2. **Fisika `THREE.Box3` Wajib Lulus:**
+   - **Nol Tenggelam / Nol Melayang Salah:** Roda pesawat, kaki karakter, kursi, konsol radar, dan objek darat wajib menapak presisi di `floorY`.
+   - **Nol Tabrakan 3D:** Objek utama, karakter Roblox, kartu data, dan objek langit (`addSun`, `addStormCloud`) tidak boleh saling menembus.
+   - **Nol Terpotong Layar 9:16:** Jarak kamera otomatis menyesuaikan lebar gabungan `THREE.Box3` agar seluruh subjek masuk utuh di dalam frame `1080×1920`.
 
 ---
 
-## 4. Aturan Subtitle & Audio
-1. **Subtitle Punchy**: 1–2 kata bergantian di tengah-bawah layar, huruf tebal kapital, garis tepi hitam 6px, aksen emas amber pada kata yang sedang diucapkan, tersinkronisasi milidetik.
-2. **Top Hook**: Satu pill pertanyaan elegan di bagian atas layar (misal: `KENAPA PENUMPANG PESAWAT GAK KESETRUM?`) yang bertahan konstan sepanjang video.
-3. **Voiceover**: ElevenLabs Adam (Multilingual v2) bernada investigatif, berat, tenang, dan berenergi.
-
----
-
-## 5. Protokol Audit Wajib Sebelum Menyerahkan Video
-Sebelum menyerahkan video ke user, wajib memverifikasi:
-- [ ] Narasi mengalir tanpa menyebutkan atau menampilkan "Scene/Fakta 1, 2, 3".
-- [ ] Visual di layar 100% selaras dengan apa yang dibicarakan narator detik itu.
-- [ ] Bersih total dari emoji dan bersih dari bola-bola neon blur murahan.
-- [ ] Karakter dan panggung 3D bergerak mulus tanpa kedipan atau potongan kasar.
+## 3. Tipografi HUD, Karakter Roblox & Audio
+1. **HUD Bersih (Anti "AI Slop"):** Header kiri-atas memakai gaya **Editorial Minimalist** (garis aksen vertikal + teks bersih tanpa kotak pill berlapis-lapis dan tanpa emoji di dalam kanvas 3D).
+2. **Caption Karaoke Bebas Tumpuk:** Kata aktif membesar secara terukur dengan perhitungan `slotW` penuh dan pemecahan otomatis 2 baris untuk kata panjang.
+3. **Karakter Modern Roblox R6/R15:** Wajah hidup (berkedip & mulut bergerak saat bicara), rambut 3D rapi di atas mata, pakaian bertekstur, dan bayangan kontak gradien hitam lembut.
+4. **Audio Broadcast:** Narator default **Orus** (`gemini-3.1-flash-tts-preview`), tempo seimbang `2.20–2.32 kata/dtk`, loudness `-14 ± 1 LUFS`, `0` digital silence.

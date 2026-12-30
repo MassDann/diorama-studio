@@ -1,52 +1,36 @@
-Diorama Studio
-Automated 3D explainer video production — Blender ToonLit rendering + Gemini TTS, built for Doyan Belajar.
-Diorama Studio is an internal production dashboard for creating short 3D explainer videos end-to-end from a single web interface. Enter a topic, configure the narration, and let the pipeline handle research, storyboard, voiceover, preview, and final MP4 rendering.
-Built for the YouTube channel Doyan Belajar — covering aviation, astronomy, space, technology, and science.
+# Diorama Studio v4
 
-Features
-Create Video Form — Set topic/title, narrator voice, duration, resolution, and custom point of view / specific details
-Automated Production Pipeline — Research → Storyboard → Voiceover → Preview → Render MP4, tracked live in the dashboard
-Live Production Panel — Real-time progress, status, and production log with timestamps
-Video Gallery — Browse recent productions, preview, and download the final MP4
-Title Suggestions — Ready-to-use title suggestions generated for each video
-Description & Hashtag Suggestions — Ready-to-copy description and hashtags for YouTube upload
-How It Works
-Topic Input
-    ↓
-1. Research      — Gather material on the topic
-2. Storyboard    — Structure the explainer flow
-3. Voiceover     — Generate narration with Gemini TTS
-4. Preview       — Assemble and check the result
-5. Render MP4    — Final render with Blender ToonLit 3D
-    ↓
-out/Hasil_Video/
-Tech Stack
-3D Rendering — Blender (ToonLit style)
-Text-to-Speech — Gemini TTS
-Dashboard — Local web app, running at http://127.0.0.1:5000/
-Output — MP4
-Getting Started
-Prerequisites
-Blender installed and available on your system
-Gemini API access for TTS
-Dependencies for the local web dashboard
-Run Locally
-# Clone the repository
-git clone https://github.com/MassDann/diorama-studio.git
-cd diorama-studio
+Dashboard produksi video explainer 3D vertikal `9:16` (`1080×1920 @ 30 FPS`) otomatis berbasis **HTML5 Three.js WebGL + Modern Roblox R6/R15 + Gemini TTS (`Orus`)**, dirancang untuk channel YouTube **Doyan Belajar** (`@Doyanbelajar1`).
 
-# Start the dashboard
-# (use the start command defined in this project)
-Then open:
-http://127.0.0.1:5000/
-Fill in the Buat Video Baru form — topic is required, narrator / duration / resolution are optional
-Add a specific point of view or details if needed
-Click MULAI PRODUKSI VIDEO
-Monitor progress in the production panel until it reaches Selesai / 100%
-Preview or download the result from Video Terbaru
-Output
-Finished videos are saved to:
+## Fitur Utama
+- **Form Produksi Satu Klik:** Masukkan judul topik dan sudut pandang khusus; agen meriset multi-sumber ilmiah, menyusun naskah & storyboard Three.js 18 shot, merekam voiceover + SFX kontekstual, memvalidasi geometri 3D, dan merender MP4 final.
+- **Riset Ilmiah Multi-Sumber:** Menggabungkan fakta terverifikasi dari `OpenAlex`, `arXiv`, `NASA Images API`, dan `Wikipedia (ID & EN)` dengan gerbang anti-halusinasi angka.
+- **Mesin Visual HTML5 Three.js (`DioramaStage v4`):** Pencahayaan PBR Studio (`PMREMGenerator`), karakter Modern Roblox hidup (kedip mata & lip-sync), pustaka aset 3D lintas topik (aviasi, kabin pesawat, radar, lubang hitam, planet, satelit, kapal selam, molekul), fisika `THREE.Box3` anti-tenggelam & anti-tabrakan, serta HUD Editorial Minimalist.
+- **Live 3D Scene & Galeri:** Pratinjau interaktif Three.js langsung di browser, contact sheet seluruh shot, kartu metrik QA visual/audio, serta saran judul, deskripsi, dan hashtag siap pakai.
+
+## Alur Pipeline
+```text
+Judul Topik
+  ↓
+1. Riset Multi-Sumber  — OpenAlex + arXiv + NASA + Wikipedia
+2. Storyboard 3D v4    — Naskah viral Shorts + kode Three.js + aksi & SFX kontekstual
+3. Voiceover & Master  — Gemini TTS (Orus) + Faster-Whisper Word Sync + EBU R128 (-14 LUFS)
+4. Preview & Gate 3D   — Uji WebGL 3-titik waktu (Box3 grounding, de-collision, detail mesh)
+5. Render MP4 & QA     — Stream WebGL -> FFmpeg H.264 1080×1920 30 FPS + Gerbang QA
+  ↓
 out/Hasil_Video/
-Each production also generates ready-to-use title suggestions and a description & hashtag suggestion for publishing.
-Project Status
-Internal tool — actively used for Doyan Belajar video production. The focus is on a reliable, single-operator workflow: one person, one dashboard, from topic to publish-ready Short.
+```
+
+## Menjalankan Lokal
+```powershell
+npm run studio
+# atau langsung:
+.\.venv\Scripts\python.exe -u server.py
+```
+Buka **http://127.0.0.1:5000/** di browser.
+
+## Pengujian Kualitas Mesin 3D
+```powershell
+.\.venv\Scripts\python.exe tests\test_3d_quality_gate.py
+```
+Pedoman aturan teknis produksi terdapat di [RULE.md](file:///c:/Code/remo/RULE.md) dan [.agents/skills/diorama-explainer-shorts/SKILL.md](file:///c:/Code/remo/.agents/skills/diorama-explainer-shorts/SKILL.md).

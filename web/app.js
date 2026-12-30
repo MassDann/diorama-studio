@@ -62,6 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const publishContent = document.getElementById("publishContent");
   const voContent = document.getElementById("voContent");
   const qaContent = document.getElementById("qaContent");
+  const qaScorecards = document.getElementById("qaScorecards");
 
   function syncDetailsTextarea() {
     if (!topicDetailsInput) return;
@@ -335,6 +336,25 @@ document.addEventListener("DOMContentLoaded", () => {
       renderSuggestions(data.suggestions);
       if (voContent) voContent.innerHTML = formatMarkdown(data.vo_report || "(Laporan VO belum tersedia)");
       qaContent.innerHTML = formatMarkdown(data.qa_report || "(Laporan QA belum tersedia)");
+      if (qaScorecards) {
+        const q = data.qa_json;
+        if (q) {
+          const aud = q.audio || {};
+          const lufsOk = aud.integrated_lufs !== undefined && Math.abs(aud.integrated_lufs - (-14.0)) <= 1.2;
+          const syncPct = q.caption_sync_within_025_ratio != null ? Math.round(q.caption_sync_within_025_ratio * 100) : null;
+          const syncOk = syncPct != null && syncPct >= 85;
+          const silOk = (aud.digital_silence_60db_count || 0) === 0;
+          const capOk = (q.stray_asterisks || 0) === 0 && (q.stray_parens || 0) === 0;
+          qaScorecards.innerHTML = `
+            <div class="qa-card ${lufsOk ? "pass" : "warn"}"><span>Audio Broadcast</span><strong>${aud.integrated_lufs ?? "-"} LUFS</strong><small>${lufsOk ? "LULUS (-14 ± 1)" : "Perlu cek"}</small></div>
+            <div class="qa-card ${syncOk ? "pass" : "warn"}"><span>Whisper Sync</span><strong>${syncPct != null ? syncPct + "%" : "N/A"}</strong><small>${syncOk ? "LULUS (±0.25s)" : "Sinkronisasi"}</small></div>
+            <div class="qa-card ${silOk ? "pass" : "warn"}"><span>Digital Silence</span><strong>${aud.digital_silence_60db_count ?? 0}</strong><small>${silOk ? "LULUS (0 jeda mati)" : "Terdeteksi"}</small></div>
+            <div class="qa-card ${capOk ? "pass" : "warn"}"><span>Kebersihan Teks</span><strong>${q.cut_count ?? "-"} Shot</strong><small>${capOk ? "LULUS (0 simbol bocor)" : "Cek caption"}</small></div>
+          `;
+        } else {
+          qaScorecards.innerHTML = "";
+        }
+      }
 
       document.querySelectorAll(".project-card").forEach(c => c.classList.toggle("active", c.dataset.id === videoId));
     } catch (err) {

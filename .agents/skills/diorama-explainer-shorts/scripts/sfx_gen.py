@@ -127,6 +127,43 @@ def gen_ui_pop(sr=44100):
     return 0.65 * note1 + 0.85 * note2
 
 
+def gen_cabin_chime(sr=44100):
+    """Authentic warm two-tone aircraft cabin seatbelt / attendant chime (G5 -> D#5)."""
+    dur = 0.85
+    n = int(sr * dur)
+    t = np.linspace(0, dur, n, endpoint=False)
+    hi = (np.sin(2 * np.pi * 783.99 * t) + 0.25 * np.sin(2 * np.pi * 1567.98 * t)) * np.exp(-t * 5.5)
+    t2 = np.maximum(0.0, t - 0.26)
+    lo = np.where(
+        t >= 0.26,
+        (np.sin(2 * np.pi * 622.25 * t2) + 0.25 * np.sin(2 * np.pi * 1244.5 * t2)) * np.exp(-t2 * 4.5),
+        0.0,
+    )
+    return 0.7 * hi + 0.8 * lo
+
+
+def gen_mech_click(sr=44100):
+    """Crisp mechanical latch / tray-table / switch lock click."""
+    dur = 0.11
+    n = int(sr * dur)
+    t = np.linspace(0, dur, n, endpoint=False)
+    snap1 = np.sin(2 * np.pi * 2100 * t) * np.exp(-t * 110)
+    t2 = np.maximum(0.0, t - 0.028)
+    snap2 = np.where(t >= 0.028, np.sin(2 * np.pi * 1450 * t2) * np.exp(-t2 * 95), 0.0)
+    return 0.8 * snap1 + 0.9 * snap2
+
+
+def gen_deep_sonar(sr=44100):
+    """Submarine / deep-space radar sonar ping with soft echo tail."""
+    dur = 1.1
+    n = int(sr * dur)
+    t = np.linspace(0, dur, n, endpoint=False)
+    ping = np.sin(2 * np.pi * 1320 * t) * np.exp(-t * 7.5)
+    t_echo = np.maximum(0.0, t - 0.38)
+    echo = np.where(t >= 0.38, 0.32 * np.sin(2 * np.pi * 1315 * t_echo) * np.exp(-t_echo * 6.0), 0.0)
+    return ping + echo
+
+
 def gen_space_pad(sr=44100):
     # Ethereal, low-frequency atmospheric ambient drone (30 seconds, loopable)
     dur = 32.0

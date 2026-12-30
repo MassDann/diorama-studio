@@ -525,3 +525,54 @@ video { width: 100%; height: 100%; object-fit: contain; }
   .inspector-column { height: 480px; }
   .sys-pills { display: none; }
 }
+
+/* Presentation QA Scorecards & Architecture Pipeline View */
+.qa-scorecards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.qa-card {
+  background: #141519;
+  border: 1px solid #262833;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qa-card.pass { border-left: 3px solid #22c55e; }
+.qa-card.warn { border-left: 3px solid #f5b82e; }
+.qa-card span { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.04em; }
+.qa-card strong { font-size: 18px; color: #f8fafc; font-weight: 700; }
+.qa-card.pass small { font-size: 11px; color: #4ade80; }
+.qa-card.warn small { font-size: 11px; color: #f5b82e; }
+
+.arch-panel { padding: 4px 2px; }
+.arch-panel h4 { margin: 0 0 12px 0; font-size: 14px; color: #f8fafc; font-weight: 600; }
+.arch-flow { display: flex; flex-direction: column; gap: 8px; }
+.arch-node {
+  display: grid;
+  grid-template-columns: 32px 175px 1fr;
+  align-items: center;
+  gap: 10px;
+  background: #141519;
+  border: 1px solid #262833;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.arch-node span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: #1e2028;
+  color: #f5b82e;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+.arch-node strong { font-size: 13px; color: #f8fafc; }
+.arch-node small { font-size: 12px; color: #9ca3af; line-height: 1.4; }

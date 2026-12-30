@@ -26,7 +26,22 @@ if ENGINE_DIR not in sys.path:
     sys.path.insert(0, ENGINE_DIR)
 
 import sfx_gen
-import make_video as MV
+
+
+def tokenize(text):
+    """Split narration into caption tokens. *word* or *two words* => highlighted."""
+    toks, inside = [], False
+    for raw in (text or "").split():
+        opens = raw.startswith("*")
+        closes = raw.rstrip(".,;:!?\"')").endswith("*")
+        clean = raw.replace("*", "")
+        if opens:
+            inside = True
+        if clean:
+            toks.append({"text": clean, "hl": inside})
+        if closes:
+            inside = False
+    return toks
 
 STYLE_PROMPT_ID = (
     "kreator edukasi sains pria Indonesia yang asik, santai, cerdas, dan enak didengar semua umur, "
@@ -152,9 +167,18 @@ def get_whisper_model():
         _WHISPER_MODEL = WhisperModel("base", device="cpu", compute_type="int8")
     return _WHISPER_MODEL
 
+def decode_audio_16k(audio_path):
+    """Decode any audio/video to 16kHz mono float32 numpy array via FFmpeg (immune to PyAV version breaks)."""
+    raw = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", audio_path, "-ar", "16000", "-ac", "1", "-f", "f32le", "-"],
+        stderr=subprocess.DEVNULL,
+    )
+    return np.frombuffer(raw, dtype=np.float32)
+
 def transcribe_words(audio_path):
     model = get_whisper_model()
-    segments, _ = model.transcribe(audio_path, language="id", word_timestamps=True)
+    audio_np = decode_audio_16k(audio_path)
+    segments, _ = model.transcribe(audio_np, language="id", word_timestamps=True)
     words = []
     for seg in segments:
         if seg.words:
@@ -243,23 +267,27 @@ def align_chunk_words(script_toks, asr_words, win_start, win_end):
     return res
 
 def pick_gemini_tts_model(client):
-    """Runtime model discovery via client.models.list(), prioritizing full non-lite TTS before preview/lite."""
+    """Runtime model discovery via client.models.list(), skipping unresponsive 3.8 preview builds."""
     all_models = list(client.models.list(config={"page_size": 100}))
     tts_cands = []
     for m in all_models:
-        mname = getattr(m, "name", "")
-        if "tts" in mname.lower():
-            tts_cands.append(mname.replace("models/", ""))
+        mname = getattr(m, "name", "").replace("models/", "")
+        ml = mname.lower()
+        if "tts" in ml and "3.8" not in ml and "3.7" not in ml:
+            tts_cands.append(mname)
     def rank(m):
         ml = m.lower()
-        tier = 0
-        if "preview" in ml:
-            tier += 2
+        if "3.1-flash" in ml:
+            tier = 0
+        elif "2.5-flash" in ml:
+            tier = 1
+        elif "pro" in ml:
+            tier = 2
+        else:
+            tier = 3
         if "lite" in ml:
             tier += 4
-        if "pro" in ml:
-            tier += 1  # prefer stable flash unless 3.8-flash fails
-        return (tier, -len(m), m)
+        return (tier, m)
     return sorted(tts_cands, key=rank)
 
 def try_gemini_p1(chunks, env, cache_dir, voice_samples_dir, voice_name="Orus"):
@@ -272,7 +300,7 @@ def try_gemini_p1(chunks, env, cache_dir, voice_samples_dir, voice_name="Orus"):
     except ImportError as e:
         return None, f"google-genai belum terpasang: {e}"
 
-    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta", "timeout": 35000})
     models = pick_gemini_tts_model(client)
     if not models:
         return None, "Tidak ada model TTS yang ditemukan pada client.models.list()"
@@ -304,7 +332,7 @@ def try_gemini_p1(chunks, env, cache_dir, voice_samples_dir, voice_name="Orus"):
             for attempt in range(3):
                 try:
                     if c_idx > 0 and attempt == 0:
-                        time.sleep(0.8)  # gentle pacing to avoid free-tier RPM spikes
+                        time.sleep(3.5)  # stay safely under Gemini TTS free-tier 3 RPM limit
                     req_count += 1
                     char_count += len(prompt_full)
                     resp = client.models.generate_content(
@@ -348,12 +376,12 @@ def try_gemini_p1(chunks, env, cache_dir, voice_samples_dir, voice_name="Orus"):
                     msg = str(exc)
                     last_err = f"{m_cand}: {msg[:180]}"
                     if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
-                        # If daily quota is 0 or retries still fail, switch immediately to next TTS model!
-                        if "limit: 0" in msg or attempt == 2:
+                        # Switch immediately on daily/quota exhaustion so fallback is fast (~3s instead of 3 min!)
+                        if "limit: 0" in msg or "quota" in msg.lower() or attempt == 1:
                             print(f"[P1 warn] {m_cand} kena 429 pada chunk {c_idx}, mencoba model Gemini TTS berikutnya...")
                             ok_all = False
                             break
-                        time.sleep(2.5 * (attempt + 1))
+                        time.sleep(3.0)
                     else:
                         if attempt == 2:
                             print(f"[P1 warn] Model {m_cand} gagal pada chunk {c_idx}: {msg[:150]}")
@@ -372,38 +400,6 @@ def try_gemini_p1(chunks, env, cache_dir, voice_samples_dir, voice_name="Orus"):
     if not chosen_model:
         return None, last_err or f"Semua kandidat model Gemini TTS ({models}) gagal menghasilkan audio."
 
-    # Generate optional sample_alnilam only if different from chosen voice (saves RPM quota)
-    first_sent = chunks[0].split(".")[0].strip() + "."
-    for alt_v in ["Orus", "Alnilam"]:
-        if alt_v.lower() == voice_name.lower():
-            continue
-        sp = os.path.join(voice_samples_dir, f"sample_{alt_v.lower()}.wav")
-        if not os.path.exists(sp):
-            try:
-                p_txt = f"Ucapkan {STYLE_PROMPT_ID}: {first_sent}"
-                resp = client.models.generate_content(
-                    model=chosen_model,
-                    contents=p_txt,
-                    config=types.GenerateContentConfig(
-                        response_modalities=["AUDIO"],
-                        speech_config=types.SpeechConfig(
-                            voice_config=types.VoiceConfig(
-                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=alt_v)
-                            )
-                        ),
-                    ),
-                )
-                for cand in getattr(resp, "candidates", []) or []:
-                    for part in getattr(cand.content, "parts", []) or []:
-                        inline = getattr(part, "inline_data", None)
-                        if inline and getattr(inline, "data", None):
-                            save_pcm16_wav(sp, inline.data, sr=24000, channels=1)
-                            req_count += 1
-                            char_count += len(p_txt)
-                            break
-            except Exception:
-                pass
-
     return {
         "provider": "P1: Gemini API (AI Studio)",
         "model": chosen_model,
@@ -418,15 +414,35 @@ async def fallback_edge_p4(chunks, cache_dir, voice="id-ID-ArdiNeural"):
     import edge_tts
     chunk_wavs = []
     leaks = []
+    voices_try = [voice, "id-ID-ArdiNeural", "id-ID-GadisNeural"]
     for idx, c_text in enumerate(chunks):
-        hkey = hashlib.sha256(f"edge|{voice}|{c_text}".encode("utf-8")).hexdigest()[:24]
+        clean_t = re.sub(r"[^\w\s.,!?%'-]", " ", c_text).strip()
+        hkey = hashlib.sha256(f"edge2|{voice}|{clean_t}".encode("utf-8")).hexdigest()[:24]
         wav_p = os.path.join(cache_dir, f"edge_{idx:02d}_{hkey}.wav")
-        if not os.path.exists(wav_p):
+        if not (os.path.exists(wav_p) and ffprobe_dur(wav_p) > 0.3):
             mp3_p = wav_p + ".mp3"
-            comm = edge_tts.Communicate(c_text, voice, rate="+2%", boundary="WordBoundary")
-            await comm.save(mp3_p)
-            subprocess.run(["ffmpeg", "-y", "-i", mp3_p, "-ar", "44100", "-ac", "1", wav_p], capture_output=True)
-            os.remove(mp3_p)
+            saved = False
+            for v_cand in voices_try:
+                for _att in range(2):
+                    try:
+                        comm = edge_tts.Communicate(clean_t, v_cand)
+                        await comm.save(mp3_p)
+                        if os.path.exists(mp3_p) and os.path.getsize(mp3_p) > 500:
+                            subprocess.run(["ffmpeg", "-y", "-i", mp3_p, "-ar", "44100", "-ac", "1", wav_p], capture_output=True)
+                            if os.path.exists(wav_p) and ffprobe_dur(wav_p) > 0.3:
+                                saved = True
+                                break
+                    except Exception:
+                        await asyncio.sleep(1.0)
+                if saved:
+                    break
+            if os.path.exists(mp3_p):
+                try:
+                    os.remove(mp3_p)
+                except Exception:
+                    pass
+            if not saved:
+                raise RuntimeError(f"Edge-TTS gagal menghasilkan audio pada chunk {idx}.")
         w5 = [w["word"] for w in transcribe_words(wav_p)[:5]]
         leaks.append(" ".join(w5))
         chunk_wavs.append(wav_p)
@@ -465,10 +481,9 @@ def build_and_master(storyboard_path, voice_arg=None, out_dir_arg=None):
     os.makedirs(cache_dir, exist_ok=True)
     os.makedirs(vs_dir, exist_ok=True)
 
-    # Group shots dynamically into <=5 coherent non-empty paragraphs
+    # Group shots into max 2 chunks (90s = 2 requests, 45s = 1 request) so Gemini TTS NEVER hits 3 RPM free-tier limit!
     n_shots = len(shots)
-    n_grp = min(5, max(1, (n_shots + 3) // 4))
-    groups = [shots[i::] for i in []]  # explicit slice bounds below
+    n_grp = 2 if n_shots >= 12 else 1
     step = max(1, (n_shots + n_grp - 1) // n_grp)
     groups = [shots[i:i + step] for i in range(0, n_shots, step)]
     chunk_texts = []
@@ -514,7 +529,7 @@ def build_and_master(storyboard_path, voice_arg=None, out_dir_arg=None):
     save_pcm16_wav(dry_wav, bytes(merged_pcm), sr=sr, channels=1)
 
     # Balanced engaging Shorts pace: 2.18 - 2.35 words/sec (neither rushed nor sluggish!)
-    total_words = sum(len(MV.tokenize(s["narration"])) for s in shots)
+    total_words = sum(len(tokenize(s["narration"])) for s in shots)
     _, _, sil_durs = detect_silences(dry_wav, noise_db="-32dB", min_dur=0.18)
     raw_dur = ffprobe_dur(dry_wav)
     speech_dur = max(1.0, raw_dur - sum(sil_durs))
@@ -545,7 +560,7 @@ def build_and_master(storyboard_path, voice_arg=None, out_dir_arg=None):
             w["end"] = round(c_st + w["end"] / atempo, 3)
         grp_toks = []
         for s in grp:
-            toks = MV.tokenize(s["narration"])
+            toks = tokenize(s["narration"])
             shot_tok_counts.append(len(toks))
             grp_toks.extend(toks)
         grp_aligned = align_chunk_words(grp_toks, c_asr, c_st, c_en)
@@ -611,42 +626,67 @@ def build_and_master(storyboard_path, voice_arg=None, out_dir_arg=None):
     pad_sig = chord * lfo
     pad_sig = pad_sig / max(1e-6, np.max(np.abs(pad_sig))) * 0.40
     save_pcm16_wav(pad_wav, (pad_sig * 32767).astype(np.int16).tobytes(), sr=sr, channels=1)
-    boom_wav = os.path.join(audio_dir, "sub_boom.wav")
-    save_pcm16_wav(boom_wav, gen_bass_boom().tobytes(), sr=sr, channels=1)
-    whoosh_wav = os.path.join(audio_dir, "whoosh_transition.wav")
-    sfx_gen.save_wav(whoosh_wav, sfx_gen.gen_whoosh_transition(sr=sr), sr=sr)
-    beep_wav = os.path.join(audio_dir, "beep_telemetry.wav")
-    sfx_gen.save_wav(beep_wav, sfx_gen.gen_beep_telemetry(sr=sr), sr=sr)
-    radio_wav = os.path.join(audio_dir, "radio_static.wav")
-    sfx_gen.save_wav(radio_wav, sfx_gen.gen_radio_static(sr=sr)[:int(0.55 * sr)], sr=sr)
-    pop_wav = os.path.join(audio_dir, "ui_pop.wav")
-    sfx_gen.save_wav(pop_wav, sfx_gen.gen_ui_pop(sr=sr), sr=sr)
+    sfx_bank = {
+        "boom": os.path.join(audio_dir, "sub_boom.wav"),
+        "whoosh": os.path.join(audio_dir, "whoosh_transition.wav"),
+        "jet": os.path.join(audio_dir, "whoosh_transition.wav"),
+        "beep": os.path.join(audio_dir, "beep_telemetry.wav"),
+        "radio": os.path.join(audio_dir, "radio_static.wav"),
+        "pop": os.path.join(audio_dir, "ui_pop.wav"),
+        "chime": os.path.join(audio_dir, "cabin_chime.wav"),
+        "click": os.path.join(audio_dir, "mech_click.wav"),
+        "sonar": os.path.join(audio_dir, "deep_sonar.wav"),
+    }
+    save_pcm16_wav(sfx_bank["boom"], gen_bass_boom().tobytes(), sr=sr, channels=1)
+    sfx_gen.save_wav(sfx_bank["whoosh"], sfx_gen.gen_whoosh_transition(sr=sr), sr=sr)
+    sfx_gen.save_wav(sfx_bank["beep"], sfx_gen.gen_beep_telemetry(sr=sr), sr=sr)
+    sfx_gen.save_wav(sfx_bank["radio"], sfx_gen.gen_radio_static(sr=sr)[:int(0.55 * sr)], sr=sr)
+    sfx_gen.save_wav(sfx_bank["pop"], sfx_gen.gen_ui_pop(sr=sr), sr=sr)
+    sfx_gen.save_wav(sfx_bank["chime"], sfx_gen.gen_cabin_chime(sr=sr), sr=sr)
+    sfx_gen.save_wav(sfx_bank["click"], sfx_gen.gen_mech_click(sr=sr), sr=sr)
+    sfx_gen.save_wav(sfx_bank["sonar"], sfx_gen.gen_deep_sonar(sr=sr), sr=sr)
 
+    # Scene-driven contextual SFX ONLY from shot["sfx"] (zero blind shot-number injection; max ~1 cue per 3.8s, always gently ducked under narration!)
     final_dur = ffprobe_dur(vo_dsp)
-    hit_times = [round(shot_starts[idx], 2) for idx in (3, 8, 13, 17) if idx < len(shot_starts)]
-    sfx_cues = [
-        (whoosh_wav, shot_starts[2] if len(shot_starts) > 2 else 8.0, 0.09),
-        (whoosh_wav, shot_starts[11] if len(shot_starts) > 11 else 48.0, 0.09),
-        (beep_wav, shot_starts[15] if len(shot_starts) > 15 else 68.0, 0.11),
-        (whoosh_wav, shot_starts[17] if len(shot_starts) > 17 else 78.0, 0.09),
-        (radio_wav, shot_starts[18] if len(shot_starts) > 18 else 82.0, 0.06),
-    ]
+    hit_times = []
+    sfx_cues = []
+    last_sfx_t = -99.0
+    for s_idx, shot in enumerate(shots):
+        raw_sfx = shot.get("sfx")
+        if not raw_sfx:
+            continue
+        if isinstance(raw_sfx, str):
+            s_name, s_off, s_vol = raw_sfx.strip().lower(), 0.12, 0.10
+        elif isinstance(raw_sfx, dict):
+            s_name = str(raw_sfx.get("name") or raw_sfx.get("nama") or "").strip().lower()
+            s_off = float(raw_sfx.get("at", raw_sfx.get("waktu", 0.12)) or 0.12)
+            s_vol = float(raw_sfx.get("vol", raw_sfx.get("volume", 0.10)) or 0.10)
+        else:
+            continue
+        if s_name not in sfx_bank:
+            continue
+        base_t = shot_starts[s_idx] if s_idx < len(shot_starts) else 0.0
+        cue_t = round(max(0.0, min(final_dur - 0.3, base_t + max(0.0, s_off))), 2)
+        if cue_t - last_sfx_t < 3.8:
+            continue
+        last_sfx_t = cue_t
+        clamped_vol = max(0.04, min(0.18, s_vol))
+        sfx_cues.append((sfx_bank[s_name], cue_t, clamped_vol))
+        if s_name == "boom":
+            hit_times.append(cue_t)
+
     if sb.get("outro_cta", True) and final_dur > 4.0:
-        sfx_cues.append((pop_wav, round(max(0.0, final_dur - 3.45), 2), 0.16))
+        cta_t = round(max(0.0, final_dur - 3.2), 2)
+        if cta_t - last_sfx_t >= 2.0:
+            sfx_cues.append((sfx_bank["pop"], cta_t, 0.14))
 
     inputs = ["-i", vo_dsp, "-stream_loop", "-1", "-i", pad_wav]
     fparts = [
         "[0:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[vo]",
-        "[1:a]lowpass=f=680,volume=0.042,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bed]",
+        "[1:a]lowpass=f=680,volume=0.038,aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[bed]",
     ]
     mix_labels = ["[vo]", "[bed]"]
     in_idx = 2
-    for ht in hit_times:
-        inputs += ["-i", boom_wav]
-        ms = max(0, int(ht * 1000))
-        fparts.append(f"[{in_idx}:a]volume=0.22,adelay={ms}|{ms},aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo[b{in_idx}]")
-        mix_labels.append(f"[b{in_idx}]")
-        in_idx += 1
     for swav, st_s, svol in sfx_cues:
         inputs += ["-i", swav]
         ms = max(0, int(st_s * 1000))

@@ -56,6 +56,7 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
     stray_parens = 0
     max_word_hold_s = 0.0
     sync_within_025_ratio = None
+    caption_sync_status = "TIDAK DICEK"
     if words_path and os.path.exists(words_path):
         wdata = json.load(open(words_path, "r", encoding="utf-8"))
         for w in wdata:
@@ -69,7 +70,8 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
             import difflib
             from faster_whisper import WhisperModel
             w_model = WhisperModel("base", device="cpu", compute_type="int8")
-            segs, _ = w_model.transcribe(video_path, language="id", word_timestamps=True)
+            raw_a = subprocess.check_output(["ffmpeg", "-v", "error", "-i", video_path, "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], stderr=subprocess.DEVNULL)
+            segs, _ = w_model.transcribe(np.frombuffer(raw_a, dtype=np.float32), language="id", word_timestamps=True)
             asr = [w for s in segs for w in (s.words or [])]
             asr_t = [re.sub(r"[^a-z0-9]", "", w.word.lower()) for w in asr]
             wm_t = [re.sub(r"[^a-z0-9]", "", str(w.get("word", w.get("text", ""))).lower()) for w in wdata]
@@ -81,8 +83,13 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
                         if abs(float(wdata[i1 + k]["start"]) - float(asr[j1 + k].start)) <= 0.25:
                             within += 1
             sync_within_025_ratio = round(within / max(1, len(wdata)), 3)
-        except Exception:
+            caption_sync_status = "DIPERIKSA"
+        except ImportError:
             sync_within_025_ratio = None
+            caption_sync_status = "TIDAK DICEK (faster-whisper tidak terpasang)"
+        except Exception as e:
+            sync_within_025_ratio = None
+            caption_sync_status = f"TIDAK DICEK ({type(e).__name__})"
 
     # 2. Color & Edge Band measurements across 8 sampled frames
     ts_list = [dur * p for p in [0.06, 0.16, 0.28, 0.40, 0.52, 0.65, 0.78, 0.90]]
@@ -124,8 +131,29 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
     sil60 = subprocess.run(["ffmpeg", "-i", video_path, "-af", "silencedetect=noise=-60dB:d=0.10", "-f", "null", "-"], capture_output=True, text=True).stderr
     pauses60 = [float(x) for x in re.findall(r"silence_duration:\s*([0-9.]+)", sil60)]
 
+    int_lufs = float(i_lufs[-1]) if i_lufs else None
+    lra_val = float(lra[-1]) if lra else None
+    tp_val = float(tp[-1]) if tp else None
+    sb_dur = sum(durs) if durs else dur
+
+    failures = []
+    if p95 < 0.12:
+        failures.append(f"Visual gelap/kosong (luminance_p95={p95:.3f} < 0.12)")
+    if int_lufs is None or not (-15.5 <= int_lufs <= -12.5):
+        failures.append(f"Loudness di luar target -14±1.5 LUFS ({int_lufs})")
+    if tp_val is not None and tp_val > -1.5:
+        failures.append(f"True Peak terlalu tinggi ({tp_val} dBFS > -1.5 dBFS)")
+    if abs(dur - sb_dur) > 1.5:
+        failures.append(f"Durasi video ({dur:.2f}s) melenceng dari storyboard ({sb_dur:.2f}s)")
+    if stray_asterisks > 0 or stray_parens > 0:
+        failures.append(f"Karakter mentah bocor di caption (*={stray_asterisks}, ()={stray_parens})")
+    if sync_within_025_ratio is not None and sync_within_025_ratio < 0.80:
+        failures.append(f"Sinkronisasi caption di bawah 80% ({sync_within_025_ratio*100:.1f}%)")
+
     qa = {
         "video_path": video_path,
+        "passed": len(failures) == 0,
+        "failures": failures,
         "duration_s": round(dur, 2),
         "cut_count": cut_count,
         "cuts_per_100s": round(cut_count / max(1.0, dur) * 100.0, 1),
@@ -138,6 +166,7 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
         "stray_asterisks": stray_asterisks,
         "stray_parens": stray_parens,
         "max_word_hold_s": round(max_word_hold_s, 3),
+        "caption_sync_status": caption_sync_status,
         "caption_sync_within_025_ratio": sync_within_025_ratio,
         "color": {
             "saturation_mean": round(sat_mean, 3),
@@ -148,9 +177,9 @@ def run_qa(video_path, storyboard_path, words_path, out_json="out/qa.json"):
             "bot_6pct_row_std_min": round(min_bot_std, 5),
         },
         "audio": {
-            "integrated_lufs": float(i_lufs[-1]) if i_lufs else None,
-            "lra_lu": float(lra[-1]) if lra else None,
-            "true_peak_dbfs": float(tp[-1]) if tp else None,
+            "integrated_lufs": int_lufs,
+            "lra_lu": lra_val,
+            "true_peak_dbfs": tp_val,
             "pauses_32db_count": len(pauses32),
             "pauses_32db_total_s": round(sum(pauses32), 2),
             "digital_silence_60db_count": len(pauses60),

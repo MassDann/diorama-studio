@@ -230,7 +230,8 @@
                   <button type="button" class="tab-btn" data-tab="scriptTab">Naskah</button>
                   <button type="button" class="tab-btn" data-tab="sourcesTab">Sumber Fakta</button>
                   <button type="button" class="tab-btn" data-tab="voTab">VO Report</button>
-                  <button type="button" class="tab-btn" data-tab="qaTab">QA Report</button>
+                  <button type="button" class="tab-btn" data-tab="qaTab">QA &amp; Metrik</button>
+                  <button type="button" class="tab-btn" data-tab="archTab">Arsitektur</button>
                   <button type="button" class="tab-btn" data-tab="storyboardTab">JSON v4</button>
                 </div>
 
@@ -257,7 +258,20 @@
                     <div id="voContent" class="markdown-box">Memuat laporan voiceover...</div>
                   </div>
                   <div class="tab-content" id="qaTab">
+                    <div id="qaScorecards" class="qa-scorecards"></div>
                     <div id="qaContent" class="markdown-box">Memuat laporan QA...</div>
+                  </div>
+                  <div class="tab-content" id="archTab">
+                    <div class="arch-panel">
+                      <h4>Arsitektur Sistem Diorama Studio v4 (End-to-End Autonomous Pipeline)</h4>
+                      <div class="arch-flow">
+                        <div class="arch-node"><span>01</span><strong>Multi-Source Research</strong><small>OpenAlex • arXiv • NASA • Wikipedia + AI Relevance Gate</small></div>
+                        <div class="arch-node"><span>02</span><strong>Generative Three.js AI</strong><small>Gemini 4 Hydrogen / 3 Flash → Custom 3D Scene JS + Quality Gate</small></div>
+                        <div class="arch-node"><span>03</span><strong>Voiceover &amp; Word Sync</strong><small>Gemini 3.1 TTS (Orus) / Edge-TTS + Faster-Whisper + EBU R128 -14 LUFS</small></div>
+                        <div class="arch-node"><span>04</span><strong>WebGL Cinema Engine</strong><small>Three.js PBR Reflections + Roblox R6 Avatar + 3D-to-2D Callouts + HUD</small></div>
+                        <div class="arch-node"><span>05</span><strong>Deterministic Export &amp; QA</strong><small>Headless Chrome Stream → FFmpeg H.264 1080×1920 30 FPS + Automated QA</small></div>
+                      </div>
+                    </div>
                   </div>
                   <div class="tab-content" id="storyboardTab">
                     <pre id="storyboardContent" class="code-box">Memuat skema storyboard...</pre>

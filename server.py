@@ -165,6 +165,14 @@ async def api_video_detail(request):
         audio_q = f"&audio=/media/out/_jobs/{vid_id}/narration_master.wav" if os.path.exists(os.path.join(jdir, "narration_master.wav")) else ""
         live_3d_url = f"/static/engine/player.html?mode=preview&sb=/media/out/_jobs/{vid_id}/storyboard_v3.json{words_q}{audio_q}"
 
+    qa_json = None
+    qa_p = os.path.join(jdir, "qa.json")
+    if os.path.exists(qa_p):
+        try:
+            qa_json = json.load(open(qa_p, "r", encoding="utf-8"))
+        except Exception:
+            pass
+
     return web.json_response({
         "id": vid_id,
         "filename": f"{vid_id}.mp4",
@@ -174,6 +182,7 @@ async def api_video_detail(request):
         "script": read_text("script.txt"),
         "sources": read_text("sources.md"),
         "qa_report": read_text("QA_REPORT.md"),
+        "qa_json": qa_json,
         "vo_report": read_text("VO_REPORT.md"),
         "suggestions": suggestions,
         "preview_url": f"/media/out/_jobs/{vid_id}/preview_sheet.png" if os.path.exists(preview_p) else None,

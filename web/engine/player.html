@@ -99,20 +99,9 @@
 
       const stage = new window.DioramaStage(1080, 1920);
       if (scale < 0.99) {
-        // Internal WebGL lower resolution for fast 540p mode while keeping 2D HUD razor-sharp 1080x1920!
+        // Internal WebGL lower resolution for fast 540p mode while keeping animations, Box3 physics & 2D HUD 100% active at 1080x1920!
         const rw = Math.round(1080 * scale), rh = Math.round(1920 * scale);
         stage.renderer.setSize(rw, rh, false);
-        const origCompose = stage.composeFrame.bind(stage);
-        stage.composeFrame = function (t, overlaySpec = {}) {
-          stage._drawBackground(t);
-          stage.renderer.render(stage.scene, stage.camera);
-          stage._drawOverlays(overlaySpec);
-          stage.outCtx.clearRect(0, 0, stage.W, stage.H);
-          stage.outCtx.drawImage(stage.bgCanvas, 0, 0);
-          stage.outCtx.drawImage(stage.renderer.domElement, 0, 0, rw, rh, 0, 0, stage.W, stage.H);
-          stage.outCtx.drawImage(stage.hudCanvas, 0, 0);
-          return stage.outCanvas;
-        };
       }
       document.getElementById("stageMount").appendChild(stage.outCanvas);
 
@@ -233,30 +222,50 @@
       const phraseChunks = buildPhraseChunks();
       window.__shotErrors = [];
 
-      // Topic-aware fallback scene builder if any LLM JS throws a runtime error
+      // Zero-Off-Topic Fallback Scene Builder (NEVER injects unrelated Globe or Airliner on arbitrary topics!)
       function buildFallbackShot(shot, idx) {
         const env = shot.env || "science_lab";
         stage.setEnv(env, { dusk: idx % 2 === 1 });
         stage.u = {};
-        if (env === "globe_space" || env === "deep_space") {
-          const g = stage.addGlobe({ radius: 2.0, y: 1.45, tiltDeg: 23.4 });
-          stage.addGreatCircleRoute(g, -6.2, 106.8, 35.7, 139.7, { progress: 1.0, showPlane: true });
-          stage.u.hero = g;
-          stage.camera.position.set(0, 1.9, 6.8);
-          stage.camera.lookAt(0, 1.4, 0);
-        } else if (env === "airport") {
-          const jet = stage.addAirliner({ x: 0, y: 0.69, z: 0.2, gearDown: true });
-          stage.addCharacter({ role: "pilot", x: -1.65, z: 1.4, rotY: 25, pose: "point" });
-          stage.u.hero = jet;
-          stage.camera.position.set(-3.4, 2.3, 6.2);
-          stage.camera.lookAt(0, 0.9, 0);
+        if (env === "cabin_interior") {
+          const w = stage.addCabinWindow({ x: -0.45, shadeOpen: 0.85 });
+          stage.addCharacter({ role: "pilot", x: 1.15, z: 1.25, rotY: -22, pose: "point" });
+          stage.u.hero = w;
+        } else if (env === "control_room") {
+          const r = stage.addRadarScreen({ x: -0.5, scale: 0.9 });
+          stage.addCharacter({ role: "scientist", x: 1.2, z: 1.2, rotY: -22, pose: "point" });
+          stage.u.hero = r;
         } else {
-          const g = stage.addGlobe({ radius: 1.55, x: 0.45, y: 1.45 });
-          stage.addCharacter({ role: "scientist", x: -1.45, z: 0.8, rotY: 28, pose: "point" });
-          stage.u.hero = g;
-          stage.camera.position.set(0, 2.0, 6.4);
-          stage.camera.lookAt(0, 1.25, 0);
+          // Topic-neutral holographic laboratory core on studio pedestal (10 layered PBR sub-meshes, zero misleading Earth/Boeing props!)
+          stage.addPedestal({ x: 0.45, z: 0, radius: 1.1, color: "#38bdf8" });
+          const coreG = new THREE.Group();
+          coreG.position.set(0.45, 1.38, 0);
+          const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 1), stage.glowMat("#38bdf8", 1.35));
+          const glassShell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.76, 1), stage.glassMat("#bae6fd", 0.26));
+          coreG.add(core, glassShell);
+          for (let ri = 0; ri < 3; ri++) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(0.96 + ri * 0.16, 0.032, 12, 48),
+              ri === 1 ? stage.glowMat("#facc15", 1.2) : stage.metalMat("#cbd5e1")
+            );
+            ring.rotation.set(ri * 0.7, ri * 0.5, ri * 0.4);
+            coreG.add(ring);
+          }
+          for (let ni = 0; ni < 4; ni++) {
+            const ang = (ni / 4) * Math.PI * 2;
+            const node = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), stage.glowMat("#facc15", 1.5));
+            node.position.set(Math.cos(ang) * 1.12, Math.sin(ang) * 0.4, Math.sin(ang) * 1.12);
+            coreG.add(node);
+          }
+          stage.scene.add(coreG);
+          stage.addCharacter({ role: "scientist", x: -1.25, z: 1.15, rotY: 24, pose: "point" });
+          stage.u.hero = coreG;
         }
+        stage.camera.position.set(0, 2.0, 8.8);
+        stage.camera.lookAt(0, 1.3, 0);
+        stage._baseCamPos = stage.camera.position.clone();
+        stage._baseCamLook = new THREE.Vector3(0, 1.3, 0);
+        stage.finalizeLayout();
       }
 
       let activeShotIdx = -1;
@@ -283,13 +292,24 @@
 
         try {
           if (shot.setup_js && shot.setup_js.trim()) {
-            const setupFn = new Function("stage", "THREE", shot.setup_js);
-            setupFn(stage, THREE);
+            // Compile setup_js & update_js in ONE shared lexical closure + inner block so:
+            // 1) local `const hero / tubeSystem / plane` in setup_js remain directly accessible in update_js (zero ReferenceError!),
+            // 2) `const t = ...` or `const p = ...` inside update_js shadows cleanly inside `{ ... }` (zero Identifier already declared SyntaxError!).
+            const modFn = new Function(
+              "stage",
+              "THREE",
+              `${shot.setup_js}\nreturn function(stage, THREE, __t, __p) { let t = __t, p = __p;\n{\n${shot.update_js || ""}\n}\n};`
+            );
+            const retUpdate = modFn(stage, THREE);
+            stage.finalizeLayout();
+            if (shot.update_js && shot.update_js.trim()) {
+              activeUpdateFn = retUpdate;
+            }
           } else {
             buildFallbackShot(shot, idx);
-          }
-          if (shot.update_js && shot.update_js.trim()) {
-            activeUpdateFn = new Function("stage", "THREE", "t", "p", shot.update_js);
+            if (shot.update_js && shot.update_js.trim()) {
+              activeUpdateFn = new Function("stage", "THREE", "__t", "__p", `let t = __t, p = __p;\n{\n${shot.update_js}\n}`);
+            }
           }
           // Run one test tick at p=0.25 so any update_js ReferenceError is caught immediately!
           if (activeUpdateFn) activeUpdateFn(stage, THREE, 0.25, 0.25);
@@ -298,7 +318,7 @@
           stage.resetScene();
           buildFallbackShot(shot, idx);
           activeUpdateFn = function (st, TH, t, p) {
-            if (st.u && st.u.hero) st.u.hero.rotation.y = p * 0.65;
+            if (st.u && st.u.hero) st.u.hero.rotation.y = p * 0.45;
           };
         }
       }
@@ -340,12 +360,16 @@
         const localT = Math.max(0, tClamped - shot._start);
         const p = Math.max(0, Math.min(1, localT / Math.max(0.1, shot._dur)));
 
-        // Gentle automatic camera drift so no shot is ever dead-frozen even if update_js only moves props
+        // Cinematic smooth ease-out camera entry + subtle orbital parallax + handheld breathing
         if (stage._baseCamPos && stage._baseCamLook) {
+          const easeP = 1 - Math.pow(1 - p, 2.2);
+          const punchIn = Math.pow(1 - Math.min(1, localT / 0.45), 3) * 0.55;
+          const breathX = Math.sin(globalT * 1.45) * 0.045;
+          const breathY = Math.cos(globalT * 1.15) * 0.035;
           stage.camera.position.set(
-            stage._baseCamPos.x + (p - 0.5) * 0.45,
-            stage._baseCamPos.y + Math.sin(p * Math.PI) * 0.14,
-            stage._baseCamPos.z - p * 0.48
+            stage._baseCamPos.x + (easeP - 0.5) * 0.62 + breathX,
+            stage._baseCamPos.y + Math.sin(easeP * Math.PI) * 0.16 + breathY,
+            stage._baseCamPos.z + punchIn - easeP * 0.55
           );
           stage.camera.lookAt(stage._baseCamLook);
         }
@@ -365,6 +389,8 @@
           badges: getBadgesForShot(shot),
           captionTokens: opts.hideCaptions ? [] : getCaptionTokensAt(tClamped),
           showOutroCta: opts.hideCta ? false : showCta,
+          shotLocalT: localT,
+          videoProgress: tClamped / Math.max(1, totalDur),
         };
         return stage.composeFrame(globalT, overlaySpec);
       }
@@ -378,24 +404,82 @@
         return bytes;
       }
 
-      // MODE 1: THUMBNAIL CONTACT SHEET & JS VALIDATION
+      // MODE 1: THUMBNAIL CONTACT SHEET, JS VALIDATION & 3-POINT WEBGL 3D QUALITY TELEMETRY GATE (start p=0.05, end p=0.95, mid p=0.50)
       if (mode === "thumbs") {
         const thumbs = [];
+        const qualityReport = [];
+        let emptyTopicShots = 0;
         for (let i = 0; i < shots.length; i++) {
-          const midT = shots[i]._start + shots[i]._dur * 0.5;
+          const sid = shots[i].id || `shot_${i + 1}`;
+          // Sample start (5%) and end (95%) first to catch any late animation crashes, sunken meshes, or offscreen drift, ending on midpoint (50%) for thumbnail capture!
+          const qStart = (() => {
+            renderAtTime(shots[i]._start + shots[i]._dur * 0.05, { hideCta: true });
+            return stage.inspectSceneQuality ? stage.inspectSceneQuality() : null;
+          })();
+          const qEnd = (() => {
+            renderAtTime(shots[i]._start + shots[i]._dur * 0.95, { hideCta: true });
+            return stage.inspectSceneQuality ? stage.inspectSceneQuality() : null;
+          })();
+          const midT = shots[i]._start + shots[i]._dur * 0.50;
           const c = renderAtTime(midT, { hideCta: true });
+          const q = stage.inspectSceneQuality ? stage.inspectSceneQuality() : null;
+
+          if (q) {
+            const maxSunken = Math.max(q.sunkenCount, qStart ? qStart.sunkenCount : 0, qEnd ? qEnd.sunkenCount : 0);
+            const maxOffscreen = Math.max(q.offscreenCount, qStart ? qStart.offscreenCount : 0, qEnd ? qEnd.offscreenCount : 0);
+            const maxClipped = Math.max(q.clippedCount || 0, qStart ? (qStart.clippedCount || 0) : 0, qEnd ? (qEnd.clippedCount || 0) : 0);
+            const maxOverlap = Math.max(q.overlapCount || 0, qStart ? (qStart.overlapCount || 0) : 0, qEnd ? (qEnd.overlapCount || 0) : 0);
+            const maxOrphanCallout = Math.max(q.orphanCalloutCount || 0, qStart ? (qStart.orphanCalloutCount || 0) : 0);
+            const maxFloatingSmall = Math.max(q.floatingSmallPropCount || 0, qStart ? (qStart.floatingSmallPropCount || 0) : 0);
+            qualityReport.push(Object.assign({ id: sid, maxSunken, maxOffscreen, maxClipped, maxOverlap, maxOrphanCallout }, q));
+            const alreadyErrored = window.__shotErrors.some((e) => e.id === sid);
+            if (!alreadyErrored) {
+              const issues = [];
+              if (q.topicPropCount > 0 && q.topicMeshCount < 5) {
+                issues.push(`LOW_DETAIL_3D: objek 3D terlalu sederhana (${q.topicMeshCount} sub-mesh). Wajib rakit >= 8-14 komponen berlapis PBR sesuai topik!`);
+              } else if (q.topicMeshCount === 0 && q.env !== "cabin_interior") {
+                emptyTopicShots++;
+                const isLastOutro = i === shots.length - 1;
+                if (!isLastOutro && emptyTopicShots > 1) {
+                  issues.push("MISSING_TOPIC_3D: shot tidak memiliki objek 3D topik nyata (hanya karakter atau kartu teks).");
+                }
+              }
+              if (maxFloatingSmall > 0) {
+                issues.push("FLOATING_PROP_3D: ada benda kecil 1-2 mesh melayang di udara tanpa tumpuan/pedestal (misal bola/kotak kecil mengambang sendirian). Rakit bersama objek induknya atau taruh di atas meja/pedestal!");
+              }
+              if (maxOrphanCallout > 0) {
+                issues.push("ORPHAN_CALLOUT: titik addCallout3D menunjuk ke ruang/udara kosong jauh dari objek 3D! Arahkan koordinat callout tepat ke bagian mesh objek!");
+              }
+              if (maxOverlap > 0) {
+                issues.push("COLLIDING_3D: objek 3D atau panah saling menembus/bertabrakan. Pisahkan jarak antar-objek!");
+              }
+              if (maxOffscreen > 0 || maxClipped > 0) {
+                issues.push("CLIPPED_OR_OFFSCREEN_3D: bagian objek 3D terpotong tepi layar 9:16. Perkecil sedikit skala atau mundurkan camera_pos[2]!");
+              }
+              if (maxSunken > 0) {
+                issues.push("SUNKEN_3D: objek 3D menembus lantai. Gunakan stage.snapToFloor(grp)!");
+              }
+              if (issues.length) {
+                window.__shotErrors.push({
+                  id: sid,
+                  phase: "quality_3d",
+                  error: issues.join(" ; "),
+                });
+              }
+            }
+          }
           const tc = document.createElement("canvas");
           tc.width = 360; tc.height = 640;
           tc.getContext("2d").drawImage(c, 0, 0, 360, 640);
           thumbs.push({
-            id: shots[i].id || `shot_${i + 1}`,
+            id: sid,
             dataUrl: tc.toDataURL("image/jpeg", 0.88),
           });
         }
         await fetch("/api_capture/thumbs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ thumbs, errors: window.__shotErrors }),
+          body: JSON.stringify({ thumbs, errors: window.__shotErrors, quality: qualityReport }),
         });
         return;
       }

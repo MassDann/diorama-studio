@@ -33,6 +33,9 @@ def ensure_ffmpeg():
 
 
 def find_browser_exe() -> str:
+    env_bin = os.environ.get("CHROME_BIN", "").strip()
+    if env_bin and os.path.exists(env_bin):
+        return env_bin
     candidates = [
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -43,11 +46,11 @@ def find_browser_exe() -> str:
     for p in candidates:
         if p and os.path.exists(p):
             return p
-    for name in ("chrome", "google-chrome", "msedge"):
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"):
         found = shutil.which(name)
         if found:
             return found
-    raise FileNotFoundError("Chrome / Microsoft Edge tidak ditemukan untuk merender WebGL Three.js.")
+    raise FileNotFoundError("Chrome / Chromium / Microsoft Edge tidak ditemukan untuk merender WebGL Three.js.")
 
 
 def _spawn_headless_browser(url: str, debug_log=None):
@@ -65,8 +68,15 @@ def _spawn_headless_browser(url: str, debug_log=None):
         "--mute-audio",
         "--hide-scrollbars",
         "--window-size=1080,1920",
-        url,
     ]
+    if os.name != "nt":
+        cmd.extend([
+            "--no-sandbox",
+            "--disable-setuid-sandbox",
+            "--disable-dev-shm-usage",
+            "--use-angle=swiftshader",
+        ])
+    cmd.append(url)
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     err_dst = open(debug_log, "w", encoding="utf-8") if debug_log else subprocess.DEVNULL
     proc = subprocess.Popen(
@@ -122,11 +132,23 @@ def _stitch_contact_sheet(thumbs: list, sb_path: str, out_png: str):
 
     sheet = Image.new("RGB", (W, H), (11, 13, 20))
     draw = ImageDraw.Draw(sheet)
-    try:
-        font_hdr = ImageFont.truetype("arialbd.ttf", 22)
-        font_cap = ImageFont.truetype("arial.ttf", 14)
-    except Exception:
+    font_hdr = None
+    font_cap = None
+    for fpath in ("arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            font_hdr = ImageFont.truetype(fpath, 22)
+            break
+        except Exception:
+            pass
+    for fpath in ("arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            font_cap = ImageFont.truetype(fpath, 14)
+            break
+        except Exception:
+            pass
+    if font_hdr is None:
         font_hdr = ImageFont.load_default()
+    if font_cap is None:
         font_cap = font_hdr
 
     title_txt = f"HTML5 Three.js 3D Preview — {sb.get('title', 'Diorama Shorts')} ({len(thumbs)} Shots)"
@@ -151,7 +173,7 @@ def _stitch_contact_sheet(thumbs: list, sb_path: str, out_png: str):
     return out_png
 
 
-async def _async_thumbs(sb_path: str, words_path: str, out_png: str, timeout_s: float = 45.0):
+async def _async_thumbs(sb_path: str, words_path: str, out_png: str, timeout_s: float = 95.0):
     done_ev = asyncio.Event()
     result = {"thumbs": [], "errors": []}
 
@@ -213,7 +235,7 @@ def validate_and_render_preview(sb_path: str, job_dir: str):
 
     t = threading.Thread(target=_run, daemon=True)
     t.start()
-    t.join(timeout=55)
+    t.join(timeout=105)
     return out["sheet"], out["errors"]
 
 

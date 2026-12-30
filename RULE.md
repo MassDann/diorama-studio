@@ -1,16 +1,24 @@
-# STANDAR PRODUKSI VIDEO (LOCKED STANDARD — BLENDER 3D TOONLIT + GEMINI ORUS)
+# STANDAR PRODUKSI VIDEO 100% PRO (DIORAMA STUDIO v4 — HTML5 THREE.JS ROBLOX CINEMA + GEMINI TTS)
 
-> **ATURAN MUTLAK REPOSITORI INI**:
-> 1. **Nol Footage Asal (*Build-First*):** DILARANG memakai aset 3D eksisting (`ISS_HYGIENE_BAY`, `SPACE_STATION`, `MISSION_CONTROL`, `AIRLINER`, `MOON`, `CARRIER_DECK`) untuk topik yang tidak sesuai konteks. Jika model/objek 3D topik belum ada di `assets/registry.json`, **WAJIB bangun dulu model 3D-nya** di `.agents/skills/diorama-explainer-shorts/scripts/blender/models/` sebelum merender.
-> 2. **Jalur Aman Terminal (`G0–G8`):** Produksi video final **WAJIB** mengikuti alur terminal/CLI dengan seluruh gerbang **G0–G8** (`lint_dossier.py` -> `lint_script.py` -> `lint_scene.py --topic-tags` -> `preview_sheet` -> `tts_gemini.py` -> `build_scene.py` -> `overlay.py` -> `qa_video.py` -> `tests/regression/run_all.py`) — jangan mengandalkan jalan pintas Web UI yang melewati audit dossier/linter/kontak sheet.
-> 3. **Rujukan Aturan Lengkap:** Lihat [.agents/rules/topic-fidelity-zero-bug.md](file:///c:/Code/remo/.agents/rules/topic-fidelity-zero-bug.md), [.agents/rules/video_production.md](file:///c:/Code/remo/.agents/rules/video_production.md), dan [lessons.md](file:///c:/Code/remo/lessons.md).
-
----
-
-## Ringkasan Standar Teknis Terkunci
-
-- **Engine 3D & Warna (`lighting.py`):** Blender 4.2 EEVEE Next ToonLit 2-tone cel shading, `saturation_mean ∈ [0.36, 0.48]`, `luminance_mean ∈ [0.30, 0.42]`, `luminance_p5 <= 0.11`, `luminance_p95 ∈ [0.62, 0.75]`.
-- **Karakter & Bayangan (`characters.py`, `common.py`):** Wajah lengkap terlihat jelas (`yaw <= 60°`, termasuk astronaut di dalam visor transparan), `idle <= 15%` shot, bayangan kontak hitam netral tanpa cincin emas (`gold_px == 0`).
-- **Tipografi & Overlay (`ui.py`, `overlay.py`):** Output `1080x1920 @ 30fps`; chip krem atas `Montserrat ExtraBold` `<= 32` karakter dengan *2-line wrap* & padding `>= 8px` (`0` terpotong); highlight kuning `#FFD630` hanya dari `*bintang*` editorial (`<= 2` frasa/kalimat); CTA kompak kanan-bawah 3,0 dtk terakhir tanpa menimpa caption.
-- **Audio & Sync (`tts_gemini.py`, `qa_video.py`):** Bahasa Indonesia 100%, suara default Gemini TTS `Orus`, durasi `90 dtk ± 5%` (`20–26` shot, `3.5–5.0s/shot`), tempo `2.30–2.60 kata/dtk`, `-14.0 ± 1.0 LUFS`, `LRA <= 3.0 LU`, `True Peak <= -3.0 dBFS`, `0` digital silence (`-60 dB`), dan akurasi Faster-Whisper (`base`) `>= 90%` dalam `±0.25s`.
-- **Verifikasi Anti-Regresi (`tests/regression/`):** Setiap perubahan atau topik baru wajib diinspeksi lewat `out/final_shots_sheet.png` dan lulus `tests/regression/run_all.py` (`0 errors`).
+> **ATURAN MUTLAK REPOSITORI INI (ANTI-REGRESI & ZERO-3D-BUG)**:
+>
+> 1. **Engine Visual Aktif:** 100% **HTML5 Three.js WebGL + 2D Motion Graphics HUD** (`web/engine/diorama_stage.js`, `web/engine/player.html`, `html3d_renderer.py`).
+> 2. **100% Sesuai Topik & Latar (Anti-Aset-Nyasar & Anti-Salah-Tempat):**
+>    - **DILARANG KERAS** memakai aset yang tidak ada hubungannya dengan topik (`addGlobe`, `addAirliner`, `addRocket`, `addRainbowArc`, `addMolecule` hanya boleh untuk topik yang memang membahas benda itu).
+>    - **Fallback Netral:** Jika terjadi error JS di shot mana pun, fallback **DILARANG** memunculkan Bola Bumi atau Pesawat; wajib menggunakan panggung analitik sains netral dan memperbaiki shot tersebut di Fase 4 sebelum render MP4.
+>    - **Koherensi Indoor vs Outdoor:** Aset interior kabin (`addCabinWindow`, `addCabinSeat`) wajib berada di `env: "cabin_interior"` (tidak boleh di jalan aspal `"airport"`). Konsol radar/pusat kendali memakai `"control_room"` atau menapak tanah dengan benar.
+> 3. **Standar 100% Pro untuk SETIAP Objek 3D Baru (Gerbang WebGL `inspectSceneQuality`):**
+>    - **DILARANG KERAS** membuat objek 3D kustom dari 1–4 bentuk primitif polos (`LOW_DETAIL_3D` otomatis ditolak oleh sensor WebGL `topicMeshCount < 5`).
+>    - Ketika topik baru belum punya helper bawaan, agen **WAJIB merakit model 3D khusus topik terlebih dahulu** menggunakan `new THREE.Group()` berisi **minimal 10–16 sub-komponen berlapis** (rangka utama + panel/bingkai + detail mekanis + elemen bercahaya `stage.glowMat` + dudukan `stage.addPedestal` / konteks fisik induknya, misal mesin pesawat wajib menempel pada sayap/pylon).
+>    - Wajib mengombinasikan material PBR nyata (`THREE.MeshPhysicalMaterial` dengan `clearcoat`, `stage.metalMat`, `stage.glassMat`, `stage.mat`, `stage.glowMat`, *architectural crease edges* `EdgesGeometry`, dan bayangan kontak `2048×2048`) di bawah `PMREMGenerator` studio reflection map.
+>    - **Rumah Fisik Utuh (*Host Housing*) & Dunia Kontekstual:** Organ dalam (`addEarCutaway`, dll.) maupun komponen mesin cutaway wajib tertanam di dalam rumah bodi/struktur induknya (bukan cincin/bola melayang terpisah), dan utamakan dunia fisik kontekstual (`airport`, `cabin_interior`, `valley_bridge`, `underwater`, `ocean_coast`, `control_room`, `deep_space`) daripada `science_lab` kosong.
+>    - Setiap shot penjelasan (`shot_01` s/d `shot_17`) wajib menampilkan objek 3D topik nyata (`MISSING_TOPIC_3D` otomatis ditolak jika hanya karakter atau kartu teks).
+> 4. **Gerbang QA 2-Lapis: Fisika `THREE.Box3` 3-Titik (`p = 0.05, 0.50, 0.95`) + Multimodal Vision QA Critic:**
+>    - `DioramaStage.finalizeLayout()`, `_bindCalloutsToMeshes()`, dan `_enforceFloorClamp()` wajib aktif di semua resolusi (`1080p` maupun `540p`) untuk mengikat `addCallout3D` langsung ke koordinat lokal `THREE.Mesh` (anti-`ORPHAN_CALLOUT`), menggabungkan objek hero tetap di tengah `addPedestal`, menghapus duplikat slab runway LLM di `env: "airport"`, menjaga ketebalan & jarak aman `addArrow3D`, mendudukkan karakter `pose: "sit"` di atas `addCabinSeat`, serta menyesuaikan `camera.z` otomatis agar tidak ada objek terpotong pinggir layar 9:16.
+>    - Sebelum render MP4, `agent.py` wajib menjalankan telemetri WebGL 3-titik waktu + **Gemini Multimodal Vision QA** (`_vision_audit_preview_sheet`) pada `preview_sheet.png` untuk menangkap dan memperbaiki cacat visual sebelum video dirender.
+> 5. **Tipografi Editorial, Avatar Roblox Hidup & Audio Broadcast:**
+>    - Header kiri-atas bergaya **Editorial Minimalist** (garis aksen vertikal 6px + tipografi bersih tanpa kotak pill AI-slop), callout 3D-ke-2D (`addCallout3D`) rapi tanpa menancap di wajah karakter, dan karaoke caption bebas tumpuk (`slotW` ter-skala + auto-split 2 baris).
+>    - Avatar **Modern Roblox R6/R15** (kulit natural, rambut spiky 3D berlapis di atas mata, tekstur jaket+kaos, tangan C-clamp, sneakers, kedip mata otomatis, lip-sync mulut, dan bayangan kontak radial gelap).
+>    - Struktur naskah YouTube Shorts: **3-Second Scroll-Stopper Hook**, **Mid-Video Retention Twist**, dan **Spoken Generic CTA** (*"like dan subscribe channel ini sekarang"* tanpa menyebut nama channel).
+>    - Suara default **`Orus`** (`gemini-3.1-flash-tts-preview`), tempo **`2.20–2.32 kata/dtk`**, `-14.0 ± 1.0 LUFS`, True Peak `<= -2.5 dBFS`, `0` digital silence, output `1080×1920 @ 30 FPS`.
+>    - Jalankan `tests/test_3d_quality_gate.py` setiap kali mengubah kode mesin 3D.

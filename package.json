@@ -1,0 +1,10 @@
+{
+  "name": "diorama-studio",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Diorama Studio v4 — HTML5 Three.js Roblox 3D + Gemini TTS",
+  "scripts": {
+    "studio": ".venv\\Scripts\\python.exe -u server.py",
+    "start": ".venv\\Scripts\\python.exe -u server.py"
+  }
+}
