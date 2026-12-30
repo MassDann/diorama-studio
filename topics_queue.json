@@ -17,10 +17,10 @@
     "details": "Sayap menyapu menunda efek gelombang kejut saat mendekati kecepatan suara; Jet komersial umumnya jelajah sekitar Mach 0,8; Pesawat baling-baling yang lebih lambat biasanya bersayap lurus",
     "duration": 60,
     "voice": "Orus",
-    "status": "pending",
-    "video_file": null,
-    "youtube_url": null,
-    "ran_at": null,
+    "status": "done",
+    "video_file": "out/Hasil_Video/20261230_1657_kenapa_sayap_jet_komersial_menyapu_k.mp4",
+    "youtube_url": "https://youtube.com/shorts/EeK-R3-DoYs",
+    "ran_at": "2026-12-30T16:57:34Z",
     "error": null
   },
   {
