@@ -251,7 +251,8 @@ async def _async_capture_mp4(
 ):
     ensure_ffmpeg()
     done_ev = asyncio.Event()
-    scale = 0.55 if "540" in str(render_size) else 1.0
+    is_ci = str(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS") or "").lower() == "true"
+    scale = 0.55 if "540" in str(render_size) else (0.72 if is_ci else 1.0)
     state = {"frames": 0, "total": 1, "ok": False, "errors": []}
 
     os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
@@ -358,14 +359,16 @@ async def _async_capture_mp4(
     await site.start()
     port = site._server.sockets[0].getsockname()[1]
 
+    sw_q = "&sw=1" if is_ci else ""
     url = (
         f"http://127.0.0.1:{port}/engine/player.html"
-        f"?mode=capture&fps={fps}&scale={scale}&ws_port={port}&sb=/storyboard.json&words=/words.json"
+        f"?mode=capture&fps={fps}&scale={scale}{sw_q}&ws_port={port}&sb=/storyboard.json&words=/words.json"
     )
-    proc, tmp_prof, err_dst = _spawn_headless_browser(url)
+    dbg_log = out_mp4 + ".browser.log"
+    proc, tmp_prof, err_dst = _spawn_headless_browser(url, debug_log=dbg_log)
     try:
-        # Allow generous timeout for 90s @ 30fps (2700 frames ~ 35-90s on SwiftShader)
-        await asyncio.wait_for(done_ev.wait(), timeout=420.0)
+        # Allow generous timeout for CPU SwiftShader cloud runners (up to 25 minutes)
+        await asyncio.wait_for(done_ev.wait(), timeout=1500.0)
     finally:
         _kill_browser(proc, tmp_prof, err_dst)
         try:
@@ -417,5 +420,5 @@ def render_mp4(
 
     t = threading.Thread(target=_run, daemon=True)
     t.start()
-    t.join(timeout=450)
+    t.join(timeout=1560)
     return res["ok"]

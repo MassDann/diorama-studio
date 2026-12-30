@@ -97,7 +97,8 @@
         try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch (_) {}
       }
 
-      const stage = new window.DioramaStage(1080, 1920);
+      const isSw = qs.get("sw") === "1";
+      const stage = new window.DioramaStage(1080, 1920, { shadowSize: isSw ? 1024 : 2048 });
       if (scale < 0.99) {
         // Internal WebGL lower resolution for fast 540p mode while keeping animations, Box3 physics & 2D HUD 100% active at 1080x1920!
         const rw = Math.round(1080 * scale), rh = Math.round(1920 * scale);

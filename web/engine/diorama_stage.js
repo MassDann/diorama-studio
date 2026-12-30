@@ -147,9 +147,10 @@
   }
 
   class DioramaStage {
-    constructor(width = 1080, height = 1920) {
+    constructor(width = 1080, height = 1920, opts = {}) {
       this.W = width;
       this.H = height;
+      this.shadowSize = (opts && opts.shadowSize) || 2048;
 
       this.bgCanvas = document.createElement("canvas");
       this.bgCanvas.width = width; this.bgCanvas.height = height;
@@ -208,7 +209,7 @@
       this.keyLight = new THREE.DirectionalLight(0xfff7e6, 2.45);
       this.keyLight.position.set(6, 12, 8);
       this.keyLight.castShadow = true;
-      this.keyLight.shadow.mapSize.set(2048, 2048);
+      this.keyLight.shadow.mapSize.set(this.shadowSize, this.shadowSize);
       this.keyLight.shadow.camera.near = 0.5;
       this.keyLight.shadow.camera.far = 42;
       const d = 7.2;
