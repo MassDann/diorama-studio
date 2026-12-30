@@ -5,11 +5,11 @@
     "details": "Itu flap di belakang sayap dan slat di depan sayap; Keduanya menambah luas dan lengkungan sayap supaya gaya angkat tetap cukup di kecepatan rendah; Setelah lepas landas flap dilipat lagi agar hambatan udara kecil",
     "duration": 60,
     "voice": "Orus",
-    "status": "pending",
+    "status": "failed",
     "video_file": null,
     "youtube_url": null,
-    "ran_at": null,
-    "error": null
+    "ran_at": "2026-12-30T14:05:25Z",
+    "error": "Render MP4 atau QA video gagal."
   },
   {
     "id": "q_02",
