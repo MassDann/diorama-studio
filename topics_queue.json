@@ -29,10 +29,10 @@
     "details": "Mach 1 adalah kecepatan suara, sekitar 1.225 km/jam di permukaan laut dan lebih rendah di ketinggian karena udaranya dingin; Chuck Yeager pertama menembusnya dengan Bell X-1 pada 1947; Dentuman keras terjadi karena gelombang kejut sampai ke telinga kita",
     "duration": 60,
     "voice": "Orus",
-    "status": "pending",
-    "video_file": null,
-    "youtube_url": null,
-    "ran_at": null,
+    "status": "done",
+    "video_file": "out/Hasil_Video/20261231_0745_apa_itu_mach_1_dan_sonic_boom.mp4",
+    "youtube_url": "https://youtube.com/shorts/p4hbTCjRb8I",
+    "ran_at": "2026-12-31T07:45:37Z",
     "error": null
   },
   {
