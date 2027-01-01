@@ -41,10 +41,10 @@
     "details": "Beroperasi komersial 1976 sampai 2003 dengan kecepatan sekitar Mach 2; London ke New York hanya sekitar 3,5 jam; Badannya memanjang belasan sentimeter karena panas gesekan udara",
     "duration": 60,
     "voice": "Orus",
-    "status": "pending",
-    "video_file": null,
-    "youtube_url": null,
-    "ran_at": null,
+    "status": "done",
+    "video_file": "out/Hasil_Video/20270101_0756_concorde_pesawat_penumpang_supersoni.mp4",
+    "youtube_url": "https://youtube.com/shorts/IWMZWjQHT3Q",
+    "ran_at": "2027-01-01T07:56:38Z",
     "error": null
   },
   {
