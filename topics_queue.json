@@ -53,11 +53,11 @@
     "details": "Berasal dari bahasa Prancis m'aider, artinya tolong aku; Diucapkan tiga kali supaya tidak salah dengar; Ada juga Pan-Pan untuk keadaan genting yang belum sampai darurat total",
     "duration": 60,
     "voice": "Orus",
-    "status": "pending",
+    "status": "failed",
     "video_file": null,
     "youtube_url": null,
-    "ran_at": null,
-    "error": null
+    "ran_at": "2027-01-02T07:35:48Z",
+    "error": "Gerbang QA Box3 menolak video sebelum upload (1 error): shot_03: LOW_DETAIL_3D: objek 3D terlalu sederhana (4 sub-mesh). Wajib rakit >= 8-14 komponen berlapis PBR sesuai topik!"
   },
   {
     "id": "q_06",
